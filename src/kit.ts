@@ -50,7 +50,11 @@ export function createHtml(options: HtmlOptions = {}): HtmlKit {
 				"html must be called as a tagged template: html`…`",
 			);
 		}
-		const st: RenderState = { neutral: a.neutral };
+		const st: RenderState = {
+			neutral: a.neutral,
+			noscript: a.noscript,
+			select: a.select,
+		};
 		let out = strings[0];
 		for (let i = 0; i < slots.length; i++) {
 			const slot = slots[i];
@@ -63,7 +67,7 @@ export function createHtml(options: HtmlOptions = {}): HtmlKit {
 			}
 			out += renderValue(values[i], slot, i, policy, st) + strings[i + 1];
 		}
-		return makeTrusted("html", out, st.neutral);
+		return makeTrusted("html", out, st.neutral, st.noscript, st.select);
 	}
 
 	function attrValue(lower: string, value: unknown, n: number): string {

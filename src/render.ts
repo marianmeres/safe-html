@@ -5,7 +5,13 @@
 import { describe, HtmlValueError } from "./errors.ts";
 import { escapeHtml } from "./escape.ts";
 import type { SlotInfo } from "./scanner.ts";
-import { isNeutral, isTrusted, trustedString } from "./trusted.ts";
+import {
+	isNeutral,
+	isNoscriptSafe,
+	isSelectSafe,
+	isTrusted,
+	trustedString,
+} from "./trusted.ts";
 import type { SlotContext, Trusted } from "./types.ts";
 import { type UrlPolicy, vetUrl } from "./url.ts";
 
@@ -13,6 +19,10 @@ import { type UrlPolicy, vetUrl } from "./url.ts";
 export interface RenderState {
 	/** Stays true while every HTML fragment placed in a text slot is neutral. */
 	neutral: boolean;
+	/** Stays true while every HTML fragment placed in a text slot is noscript-safe. */
+	noscript: boolean;
+	/** Stays true while every HTML fragment placed in a text slot is select-safe. */
+	select: boolean;
 }
 
 /** Guards against cyclic arrays. */
@@ -87,6 +97,14 @@ function renderTrusted(v: Trusted, slot: SlotInfo, st: RenderState): string | un
 				if (slot.foreign) return undefined;
 				st.neutral = false;
 			}
+			if (!isNoscriptSafe(v)) {
+				if (slot.noscript) return undefined;
+				st.noscript = false;
+			}
+			if (!isSelectSafe(v)) {
+				if (slot.select) return undefined;
+				st.select = false;
+			}
 			return s;
 		case "attrs":
 			return ctx === "attr-list" ? s : undefined;
@@ -120,8 +138,11 @@ function refuse(v: unknown, slot: SlotInfo, index: number | undefined): never {
 		msg = "async values are not supported: await before rendering";
 	} else if (isTrusted(v)) {
 		if (v.kind === "html" && ctx === "text") {
-			msg =
-				"this HTML fragment can't go inside <svg>/<math>: it contains markup that parses differently there (e.g. <style>, <p>)";
+			msg = slot.foreign && !isNeutral(v)
+				? "this HTML fragment can't go inside <svg>/<math>: it contains markup that parses differently there (e.g. <style>, <p>)"
+				: slot.noscript && !isNoscriptSafe(v)
+				? 'this HTML fragment can\'t go inside <noscript>: it has a <script>/<style> slot or a "</noscript" that would end the element'
+				: "this HTML fragment can't go inside <select>: it contains a tag that older parsers ignore there (e.g. <style>, <title>, <svg>)";
 		} else if (v.kind === "html" && (ctx === "attr-value" || ctx === "url")) {
 			msg = "an html fragment can't be an attribute value";
 		} else {msg = `cannot render ${received} in ${ctx} context: ${

@@ -23,6 +23,9 @@ deno add jsr:@marianmeres/safe-html
 npm install @marianmeres/safe-html
 ```
 
+`deno fmt` reformats the contents of `html`-tagged templates, which changes your output. Start
+template files with `// deno-fmt-ignore-file` (see [Notes](#notes)).
+
 ## Usage
 
 <!-- deno-fmt-ignore-start -->
@@ -93,6 +96,8 @@ html`<a href="javascript:go('${id}')">`;   // HtmlTemplateError: static scheme n
 html`<!-- ${note} -->`;                    // HtmlTemplateError: slot in comment
 html`<div class="x">${a}<b title="`;       // HtmlTemplateError: template ends inside a tag
 html`<svg><style>${styleText(css)}</style></svg>`; // HtmlTemplateError: not raw text inside SVG
+html`<noscript><script>${jsonScript(d)}</script></noscript>`; // HtmlTemplateError: script slot in <noscript>
+html`<select><style>…</style></select>`;   // HtmlTemplateError: older parsers ignore <style> there
 html`<script>let n = ${n};</script>`;      // HtmlValueError: script takes jsonScript()/scriptText()
 html`<p title="${html`<b>x</b>`}">`;       // HtmlValueError: html fragment in an attribute value
 html`<p>${new Date()}</p>`;                // HtmlValueError (and a type error)
@@ -113,7 +118,7 @@ include values.
 - inject script through an event-handler attribute (those slots are rejected);
 - put a URL with a scheme outside the allowlist into a URL attribute (default: `http`,
   `https`, `mailto`, `tel`), including through `srcset` or `attrs()`;
-- break out of `<script>`, `<style>`, `<title>` or `<textarea>` content;
+- break out of `<script>`, `<style>`, `<title>`, `<textarea>` or `<noscript>` content;
 - change how SVG/MathML content parses.
 
 This is tested against [parse5](https://github.com/inikulin/parse5), a spec-compliant HTML
@@ -174,6 +179,18 @@ export const { html, attrs, url, srcset } = createHtml({
 | `{@html anythingElse}`         | `${unsafeRaw(s)}` (review every one)               |
 | `{#await}`                     | not supported; await the data before rendering     |
 
+Differences in the output:
+
+- **HTML comments are emitted.** Svelte strips `<!-- … -->` from SSR output; `html` keeps
+  them, so a comment in a template ships to every visitor. Move rationale into a JS comment
+  (e.g. the docblock of the function that returns the fragment).
+- **Boolean attributes**: Svelte writes `selected=""`, `attrs({ selected: true })` writes
+  `selected`. Same DOM, different bytes.
+- **Quotes in text**: Svelte writes `'` and `"` in element text as is; here they are `&#39;`
+  and `&quot;` in every context (see [docs/design.md](docs/design.md) §5.1). Same DOM.
+
+Tests that pin markup bytes need adjusting for these; tests that compare parsed text don't.
+
 ## Notes
 
 - **Booleans render nothing, `true` included** (as in JSX). Numbers render, so
@@ -181,6 +198,12 @@ export const { html, attrs, url, srcset } = createHtml({
 - An **untagged** template literal around a fragment (`` `<p>${frag}</p>` ``) makes a plain
   string, which `html` escapes: visibly double-escaped, never an injection.
 - Every attribute value that contains a slot must be quoted.
+- **`<noscript>`** content works like any other markup, except that it can't hold `<script>`
+  or `<style>` slots, or `html` fragments that have them (with scripting enabled, the element
+  ends at the first `</noscript`, even one inside a script string).
+- **`<select>`** can't contain `<title>`, `<style>`, `<svg>`, `<math>`, `<template>` or the
+  other tags that older parsers ignore there (their content would be parsed as markup), nor
+  `html` fragments that have them. Options, optgroups, text and `<script>` are fine.
 - `attrs()` output starts with a space. When an attribute appears both statically and in
   `attrs()`, the first one in the tag wins (HTML parsing rules).
 - Whitespace is preserved exactly; nothing is minified.

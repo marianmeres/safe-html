@@ -40,7 +40,7 @@ Two phases:
 - inject script through an event-handler attribute (those slots are rejected);
 - put a URL with a scheme outside the allowlist into a URL attribute (default: `http`,
   `https`, `mailto`, `tel`), including through `srcset` or `attrs()`;
-- break out of `<script>`, `<style>`, `<title>` or `<textarea>` content;
+- break out of `<script>`, `<style>`, `<title>`, `<textarea>` or `<noscript>` content;
 - change how SVG/MathML content parses.
 
 **Not guaranteed:**
@@ -69,21 +69,22 @@ scan then continues from the same state, because §4 guarantees no value can cha
 
 ### 3.1 States → contexts
 
-| Scanner state at the slot                                               | Example                                | Context              |
-| ----------------------------------------------------------------------- | -------------------------------------- | -------------------- |
-| Text content                                                            | `<p>${…}</p>`                          | `text`               |
-| `<title>`, `<textarea>` content (RCDATA)                                | `<title>${…}</title>`                  | `rcdata`             |
-| In a start tag where an attribute may begin                             | `<div ${…}>`, `<a href="x"${…}>`       | `attr-list`          |
-| Just after `<` or `</`, or in a tag name                                | `<${…}>`, `<h${…}>`                    | error                |
-| In an attribute name, or right after one with no whitespace             | `<div data-${…}="1">`, `<input a${…}>` | error                |
-| After `=`, or in an unquoted value                                      | `<a href=${…}>`, `<a href=x${…}>`      | error                |
-| In a `"…"` or `'…'` value                                               | `<p title="${…}">`                     | per attribute (§3.3) |
-| `<script>` raw text                                                     | `<script>${…}</script>`                | `script`             |
-| `<style>` raw text                                                      | `<style>${…}</style>`                  | `style`              |
-| `iframe`, `noembed`, `noframes`, `noscript`, `xmp`, `plaintext` content | `<noscript>${…}</noscript>`            | error                |
-| Comment, doctype, `<!…>`, `<?…>`, `</ …>`                               | `<!-- ${…} -->`                        | error                |
-| Inside an end tag                                                       | `</div ${…}>`                          | error                |
-| Right after `/` in a tag                                                | `<br/${…}>`                            | error                |
+| Scanner state at the slot                                   | Example                                | Context              |
+| ----------------------------------------------------------- | -------------------------------------- | -------------------- |
+| Text content                                                | `<p>${…}</p>`                          | `text`               |
+| `<title>`, `<textarea>` content (RCDATA)                    | `<title>${…}</title>`                  | `rcdata`             |
+| In a start tag where an attribute may begin                 | `<div ${…}>`, `<a href="x"${…}>`       | `attr-list`          |
+| Just after `<` or `</`, or in a tag name                    | `<${…}>`, `<h${…}>`                    | error                |
+| In an attribute name, or right after one with no whitespace | `<div data-${…}="1">`, `<input a${…}>` | error                |
+| After `=`, or in an unquoted value                          | `<a href=${…}>`, `<a href=x${…}>`      | error                |
+| In a `"…"` or `'…'` value                                   | `<p title="${…}">`                     | per attribute (§3.3) |
+| `<script>` raw text                                         | `<script>${…}</script>`                | `script`             |
+| `<style>` raw text                                          | `<style>${…}</style>`                  | `style`              |
+| `<noscript>` content                                        | `<noscript>${…}</noscript>`            | as outside (§3.7)    |
+| `iframe`, `noembed`, `noframes`, `xmp`, `plaintext` content | `<iframe>${…}</iframe>`                | error                |
+| Comment, doctype, `<!…>`, `<?…>`, `</ …>`                   | `<!-- ${…} -->`                        | error                |
+| Inside an end tag                                           | `</div ${…}>`                          | error                |
+| Right after `/` in a tag                                    | `<br/${…}>`                            | error                |
 
 Tokenizer details:
 
@@ -91,6 +92,8 @@ Tokenizer details:
 - `<script>`, `<style>`, `<title>`, `<textarea>` and the unsupported raw-text elements are
   scanned to their end tag (`</name` followed by whitespace, `/` or `>`, case-insensitive),
   including after `<script/>` (the self-closing flag is ignored on non-void elements).
+  `<noscript>` content is scanned as markup (§3.7). Inside `<select>`, some start tags are
+  refused (§3.8).
 - A comment runs from `<!--` to `-->` or `--!>`; `<!-->` and `<!--->` are complete comments.
   `<!doctype …>`, other `<!…>`, `<?…>` and `</` + non-letter run to the next `>`.
 - `<![CDATA[` anywhere is an error.
@@ -161,8 +164,8 @@ stripped (what the URL parser ignores).
 ### 3.5 End of template
 
 After the last static chunk the scanner must be back in text: outside any tag, comment,
-declaration, raw text, RCDATA, and outside `<svg>`/`<math>`. Unclosed normal elements are
-fine. A stray `</svg>` or `</math>` is an error.
+declaration, raw text, RCDATA, `<noscript>`, `<select>`, and outside `<svg>`/`<math>`.
+Unclosed normal elements are fine. A stray `</svg>` or `</math>` is an error.
 
 This makes a `SafeHtml` fragment safe to drop into another template's `text` slot: it starts
 and ends in text and every value inside was rendered for its own context.
@@ -198,13 +201,61 @@ neutral if its template is and every fragment rendered into its text slots is. `
 r="${r}"/>`, `<g>…</g>`, `<title>${t}</title>` and static `<style>` are neutral; `<p>`,
 `<style>${styleText(…)}</style>` and `<textarea><a href="${u}"></textarea>` are not.
 
-### 3.7 Strictness
+### 3.7 `<noscript>`
+
+`<noscript>` parses two ways. With scripting enabled (every browser, by default) its content
+is raw text up to the first `</noscript` (followed by whitespace, `/` or `>`,
+case-insensitive). With scripting disabled it is ordinary markup. A template must be safe
+under both, so:
+
+- The content is scanned as markup, and slots get the contexts they would get outside.
+- The first `</noscript` after the start tag must be the element's end tag in the markup
+  reading too: reached in text, outside any tag, comment, raw text or RCDATA, and outside
+  `<svg>`/`<math>`. A `</noscript` in an attribute value, comment, `<textarea>` or static
+  script is an error, with or without slots.
+- `script` and `style` slots are errors: `scriptText()` and `styleText()` may emit
+  `</noscript`, which would end the element in the raw-text reading.
+- Static text before a slot must not end with a non-empty prefix of `</noscript` (§3.2):
+  `title="a <${x}"` is refused inside it.
+- `<noscript>` inside `<noscript>` is an error. Inside SVG/MathML, `<noscript>` is an ordinary
+  foreign element and none of this applies.
+
+Every other value renders without a `<`, so in the raw-text reading everything up to the real
+end tag stays text, and in the markup reading the usual rules hold.
+
+**Fragments.** An `html` fragment in a `text` slot inside `<noscript>` must be
+**noscript-safe**: its template has no `script` or `style` slot, contains no `</noscript`, and
+has no chunk ending with a prefix of it before a slot; and every fragment rendered into its text
+slots is noscript-safe (as for neutrality, §3.6). `join()` propagates the property. A fragment
+can't end with such a prefix, since it ends in text (§3.5).
+
+The two readings also build different trees: with scripting enabled, `<noscript>` holds one
+text node. That is the template's static choice, not something a value can change.
+
+### 3.8 `<select>`
+
+Older parsers (and parse5) parse `<select>` content in the "in select" insertion mode, which
+ignores most start tags. An ignored `<title>` or `<style>` does not switch the tokenizer, so
+its content is markup there: `<select><title><script>${x}</script></title></select>` runs
+`x`, and `styleText()` inside `<select><style>` can create elements. Newer parsers switch the
+tokenizer as usual. A template must be safe under both, so inside `<select>` (HTML mode,
+until the first `</select>`) these start tags are errors: `title`, `style`, `xmp`, `iframe`,
+`noembed`, `noframes`, `noscript`, `plaintext`, `svg`, `math`, and `template` (processed
+there, but a `</select>` inside it is ignored, so the scanner would leave the `<select>` too
+early). `<script>`, `<textarea>`, `<option>`, `<optgroup>` and other elements parse the same
+in both.
+
+**Fragments.** An `html` fragment in a `text` slot inside `<select>` must be **select-safe**:
+its template has none of these start tags (anywhere, in HTML mode), and every fragment
+rendered into its text slots is select-safe. `join()` propagates the property.
+
+### 3.9 Strictness
 
 Anything the scanner does not model is an error, never a guess. Analysis errors depend on the
 template only, so a test that renders every template once surfaces them all. Relaxing a rule
 later is a minor release; tightening one breaks templates.
 
-### 3.8 Excerpts
+### 3.10 Excerpts
 
 `HtmlTemplateError.excerpt` is the static text with slots shown as `${…}`, the failing slot
 as `${⟨here⟩}` (or `⟨here⟩` at an offset for errors in static text), whitespace collapsed,
@@ -230,7 +281,8 @@ trimmed to about 90 characters. It never contains a value.
 | `unsafe`                                | verbatim  | verbatim | verbatim  | verbatim   | verbatim | verbatim | verbatim | verbatim |
 | object, function, symbol, date, promise | ✗         | ✗        | ✗         | ✗          | ✗        | ✗        | ✗        | ✗        |
 
-¹ In SVG/MathML text slots only neutral fragments (§3.6).
+¹ In SVG/MathML text slots only neutral fragments (§3.6); in `<noscript>` text slots only
+noscript-safe ones (§3.7); in `<select>` text slots only select-safe ones (§3.8).
 
 - **Booleans render nothing, `true` included** (as in JSX), so ``${cond && html`…`}`` works.
   Numbers render, so ``${count && html`…`}`` prints `0` when the count is zero: write
@@ -255,6 +307,11 @@ trimmed to about 90 characters. It never contains a value.
 `&` → `&amp;`, `<` → `&lt;`, `>` → `&gt;`, `"` → `&quot;`, `'` → `&#39;`. Correct in text,
 RCDATA and both quoted attribute forms (not in unquoted values, which are analysis errors).
 Strings with none of these are returned unchanged.
+
+Quotes are escaped in text and RCDATA too, where only `&` and `<` are needed. It costs a few
+bytes (and differs from Svelte's output) but is a second line of defense: should a parser ever
+read a text slot as part of a quoted attribute value, in disagreement with the scanner's model,
+the value still can't close it.
 
 ### 5.2 URL policy
 
@@ -344,3 +401,15 @@ The first draft of this design was revised during implementation:
     rest of a small render.
 11. **Tests** use a seeded generator instead of `fast-check` (one dev dependency, `parse5`,
     and deterministic runs), plus value round-trips through `parse5`.
+
+Changes after the first release:
+
+12. **`<noscript>` content is modeled** (§3.7), after a port hit it with a localized
+    fallback button. It was an unsupported raw-text element: no slots, content scanned as raw
+    text only. That also accepted a static `</noscript` in an attribute value or comment inside
+    it, where the two readings disagree; that is now an error. The invariance tests parse
+    every template with scripting enabled and disabled.
+13. **`<select>` is modeled** (§3.8). Earlier versions accepted `<title>`, `<style>` and
+    `<svg>` inside it, where older parsers ignore the tag and parse its content as markup:
+    `<select><title><script>${x}</script></title></select>` ran `x`. Those tags are now
+    errors inside `<select>`, and a template must close its `<select>`.

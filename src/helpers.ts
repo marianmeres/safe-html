@@ -5,7 +5,14 @@ import { describe, HtmlValueError } from "./errors.ts";
 import { escapeHtml } from "./escape.ts";
 import { type RenderState, renderValue } from "./render.ts";
 import { slotInfo } from "./scanner.ts";
-import { isNeutral, isTrusted, makeTrusted, trustedString } from "./trusted.ts";
+import {
+	isNeutral,
+	isNoscriptSafe,
+	isSelectSafe,
+	isTrusted,
+	makeTrusted,
+	trustedString,
+} from "./trusted.ts";
 import type { Renderable, SafeHtml, Trusted } from "./types.ts";
 
 const JSON_ESCAPES: Readonly<Record<string, string>> = {
@@ -111,12 +118,14 @@ export function join(
 	if (!Array.isArray(values)) {
 		throw new HtmlValueError("join() takes an array", { received: describe(values) });
 	}
-	const st: RenderState = { neutral: true };
+	const st: RenderState = { neutral: true, noscript: true, select: true };
 	let sep: string;
 	if (typeof separator === "string") sep = escapeHtml(separator);
 	else if (isTrusted(separator, "html")) {
 		sep = trustedString(separator);
 		if (!isNeutral(separator)) st.neutral = false;
+		if (!isNoscriptSafe(separator)) st.noscript = false;
+		if (!isSelectSafe(separator)) st.select = false;
 	} else {
 		throw new HtmlValueError("join(): the separator must be a string or html``", {
 			received: describe(separator),
@@ -131,5 +140,5 @@ export function join(
 		out += first ? r : sep + r;
 		first = false;
 	}
-	return makeTrusted("html", out, st.neutral);
+	return makeTrusted("html", out, st.neutral, st.noscript, st.select);
 }

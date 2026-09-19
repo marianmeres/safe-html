@@ -13,6 +13,12 @@
  *   content. That makes a fragment safe to drop into another template's text slot.
  * - Foreign content: a fragment is "neutral" when a second scan that starts inside SVG/MathML
  *   agrees with the HTML scan; only neutral fragments may go into SVG/MathML text slots.
+ * - `<noscript>` content is scanned as markup (scripting disabled) and must end where the
+ *   raw-text reading (scripting enabled) ends it: at its first `</noscript`. Only fragments
+ *   that can't produce a `</noscript` may go into its text slots.
+ * - Inside `<select>`, older parsers ignore the start tags in `SELECT_REFUSED` and parse their
+ *   content as markup, so those are refused there, and only fragments without them may go
+ *   into its text slots.
  */
 import { HtmlTemplateError } from "./errors.ts";
 import type { SlotContext } from "./types.ts";
@@ -29,6 +35,10 @@ export interface SlotInfo {
 	readonly scheme: string;
 	/** A `text` slot inside SVG/MathML: HTML fragments must be neutral. */
 	readonly foreign: boolean;
+	/** A `text` slot inside `<noscript>`: HTML fragments must be noscript-safe. */
+	readonly noscript: boolean;
+	/** A `text` slot inside `<select>`: HTML fragments must be select-safe. */
+	readonly select: boolean;
 }
 
 /** Creates a slot description (always the same shape, which keeps rendering monomorphic). */
@@ -38,8 +48,10 @@ export function slotInfo(
 	attr = "",
 	scheme = "",
 	foreign = false,
+	noscript = false,
+	select = false,
 ): SlotInfo {
-	return Object.freeze({ context, tag, attr, scheme, foreign });
+	return Object.freeze({ context, tag, attr, scheme, foreign, noscript, select });
 }
 
 /** The cached result for one call site. */
@@ -47,6 +59,10 @@ export interface Analysis {
 	readonly slots: readonly SlotInfo[];
 	/** Parses the same inside SVG/MathML as in HTML (see module doc). */
 	readonly neutral: boolean;
+	/** May go inside `<noscript>`: can't produce a `</noscript` (see `noscriptSafe`). */
+	readonly noscript: boolean;
+	/** May go inside `<select>`: has no start tag from `SELECT_REFUSED`. */
+	readonly select: boolean;
 }
 
 // ---- character classes ------------------------------------------------------------------
@@ -63,7 +79,10 @@ const WS_ONLY = /^[\t\n\f\r ]*$/;
 
 type RawKind = "script" | "style" | "rcdata" | "unsupported" | "plaintext";
 
-/** Elements whose start tag switches the tokenizer (HTML mode only). */
+/**
+ * Elements whose start tag switches the tokenizer (HTML mode only). `<noscript>` is not here:
+ * it is handled on its own (see `Scanner.noscript`).
+ */
 const RAW_KIND: ReadonlyMap<string, RawKind> = new Map([
 	["script", "script"],
 	["style", "style"],
@@ -72,9 +91,28 @@ const RAW_KIND: ReadonlyMap<string, RawKind> = new Map([
 	["iframe", "unsupported"],
 	["noembed", "unsupported"],
 	["noframes", "unsupported"],
-	["noscript", "unsupported"],
 	["xmp", "unsupported"],
 	["plaintext", "plaintext"],
+]);
+
+/**
+ * Start tags that older parsers ("in select" insertion mode) ignore inside `<select>`, parsing
+ * their content as markup: raw text, RCDATA and foreign content that the scanner would model
+ * otherwise. `<template>` is processed there, but a `</select>` inside it is ignored, so the
+ * scanner would leave the `<select>` too early. (`<script>` and `<textarea>` parse the same.)
+ */
+const SELECT_REFUSED: ReadonlySet<string> = new Set([
+	"title",
+	"style",
+	"xmp",
+	"iframe",
+	"noembed",
+	"noframes",
+	"noscript",
+	"plaintext",
+	"svg",
+	"math",
+	"template",
 ]);
 
 /** Start tags that end SVG/MathML foreign content (`font` only with some attributes; always here). */
@@ -174,6 +212,14 @@ function endsWithPartial(text: string, seq: string): boolean {
 	return lt !== -1 && seq.startsWith(text.slice(lt).toLowerCase());
 }
 
+/** Index of the first `</noscript` end tag in `s` at or after `from`, else `Infinity`. */
+function noscriptEnd(s: string, from: number): number {
+	const re = closerRe("noscript");
+	re.lastIndex = from;
+	const m = re.exec(s);
+	return m ? m.index : Infinity;
+}
+
 /**
  * The static text before the first slot of a URL attribute (normalized, non-empty):
  * returns the lowercased scheme it writes, `""` if it settles the URL as relative, or `false`
@@ -211,6 +257,17 @@ class Scanner {
 	rawKind: RawKind = "script";
 	rawStart = 0;
 
+	// <noscript> (HTML mode). Its content is scanned as markup, which is how it parses with
+	// scripting disabled. With scripting enabled it is raw text up to the first "</noscript",
+	// so that must be where the markup reading ends it too: nsEnd is the index of that
+	// "</noscript" in the current chunk, and the scan must reach it in text.
+	noscript = false;
+	nsEnd = Infinity;
+
+	// <select> (HTML mode), and whether the template has a start tag refused inside it
+	select = false;
+	selectUnsafe = false;
+
 	// foreign content: ns is the namespace of the outermost <svg>/<math> ("generic" for the
 	// virtual one a neutrality scan starts inside); stack holds the open svg/math elements
 	ns = "";
@@ -240,6 +297,7 @@ class Scanner {
 
 	chunk(s: string): void {
 		this.rawStart = 0;
+		if (this.noscript) this.nsEnd = noscriptEnd(s, 0);
 		const len = s.length;
 		let i = 0;
 		while (i < len) {
@@ -249,6 +307,7 @@ class Scanner {
 					const j = s.indexOf("<", i);
 					if (j === -1) i = len;
 					else {
+						if (j === this.nsEnd) this.nsEnd = Infinity; // reached in text: the end tag
 						this.state = TAG_OPEN;
 						i = j + 1;
 					}
@@ -382,6 +441,12 @@ class Scanner {
 				default: // COMMENT, MARKUP_DECL: unterminated in this chunk
 					i = len;
 			}
+			if (i > this.nsEnd) {
+				this.fail(
+					'"</noscript" inside <noscript> that is not its end tag: with scripting enabled, it would end the element there',
+					this.nsEnd,
+				);
+			}
 		}
 	}
 
@@ -480,6 +545,15 @@ class Scanner {
 			}
 			return i + 1;
 		}
+		if (SELECT_REFUSED.has(tag)) {
+			if (this.select) {
+				this.fail(
+					`<${tag}> inside <select> is not supported: older parsers ignore it there and parse its content as markup`,
+					i,
+				);
+			}
+			this.selectUnsafe = true;
+		}
 		if (tag === "svg" || tag === "math") {
 			if (!this.selfClosing) {
 				this.ns = tag;
@@ -487,7 +561,17 @@ class Scanner {
 			}
 			return i + 1;
 		}
-		const kind = RAW_KIND.get(tag); // the self-closing flag is ignored here, as in HTML
+		// the self-closing flag is ignored below, as in HTML
+		if (tag === "select") this.select = true;
+		if (tag === "noscript") {
+			if (this.noscript) {
+				this.fail("<noscript> inside <noscript> is not supported", i);
+			}
+			this.noscript = true;
+			this.nsEnd = noscriptEnd(this.strings[this.k], i + 1);
+			return i + 1;
+		}
+		const kind = RAW_KIND.get(tag);
 		if (kind) {
 			this.raw = tag;
 			this.rawKind = kind;
@@ -510,7 +594,12 @@ class Scanner {
 					i,
 				);
 			}
+			if (tag === "noscript") this.noscript = false;
+			else if (tag === "select") this.select = false;
 			return;
+		}
+		if (tag === "noscript" && this.noscript) {
+			this.fail("</noscript> inside <svg>/<math>: close the <svg>/<math> first", i);
 		}
 		if (tag === "br" || tag === "p") {
 			this.fail(`</${tag}> inside <svg>/<math> ends the foreign content`, i);
@@ -549,6 +638,8 @@ class Scanner {
 						"",
 						"",
 						this.integration ? !this.integrationHtml : this.ns !== "",
+						this.noscript,
+						this.select,
 					),
 				);
 				return;
@@ -557,10 +648,15 @@ class Scanner {
 				if (kind === "unsupported" || kind === "plaintext") {
 					fail(`slot inside <${this.raw}> is not supported`);
 				}
+				if (this.noscript && (kind === "script" || kind === "style")) {
+					// scriptText()/styleText() may emit "</noscript", which ends the <noscript>
+					fail(`slot inside <${this.raw}> within <noscript> is not supported`);
+				}
 				const before = this.strings[k].slice(this.rawStart);
 				if (
 					endsWithPartial(before, "</" + this.raw) ||
-					(kind === "script" && endsWithPartial(before, "<!--"))
+					(kind === "script" && endsWithPartial(before, "<!--")) ||
+					(this.noscript && endsWithPartial(before, "</noscript"))
 				) {
 					fail(
 						`slot right after "<" inside <${this.raw}>: add a space between them`,
@@ -632,6 +728,9 @@ class Scanner {
 				`slot in "${attr}" on <${tag}> is not supported (SVG animation can set href)`,
 			);
 		}
+		if (this.noscript && endsWithPartial(this.valueStatic, "</noscript")) {
+			fail('slot right after "<" inside <noscript>: add a space between them');
+		}
 
 		const q = next.indexOf(this.quote);
 		const after = q === -1 ? null : next.slice(0, q); // null: another slot comes first
@@ -698,6 +797,12 @@ class Scanner {
 				fail("template ends inside a tag");
 		}
 		if (this.integration) fail(`template ends inside <${this.integration}>`);
+		if (this.noscript) {
+			fail("template ends inside <noscript>: close it in the same template");
+		}
+		if (this.select) {
+			fail("template ends inside <select>: close it in the same template");
+		}
 		if (this.foreignRaw) fail(`template ends inside <${this.foreignRaw}>`);
 		if (this.stack.length) {
 			fail(
@@ -717,6 +822,23 @@ export function analysisCount(): number {
 	return analyses;
 }
 
+/**
+ * May the template's markup go inside `<noscript>`? With scripting enabled, everything there up
+ * to the first `</noscript` is text, so the template must not contain one (a nested
+ * `<noscript>` included), must not be able to form one with a value (a chunk ending with a
+ * prefix of it before a slot), and must not have script or style slots (`scriptText()` and
+ * `styleText()` may emit one). Other slots render no `<`.
+ */
+function noscriptSafe(strings: TemplateStringsArray, slots: SlotInfo[]): boolean {
+	const re = closerRe("noscript");
+	for (let k = 0; k < strings.length; k++) {
+		re.lastIndex = 0;
+		if (re.test(strings[k])) return false;
+		if (k < slots.length && endsWithPartial(strings[k], "</noscript")) return false;
+	}
+	return slots.every((s) => s.context !== "script" && s.context !== "style");
+}
+
 function compute(strings: TemplateStringsArray): Analysis | ScanError {
 	for (let i = 0; i < strings.length; i++) {
 		if (typeof strings[i] !== "string") {
@@ -730,7 +852,8 @@ function compute(strings: TemplateStringsArray): Analysis | ScanError {
 		}
 	}
 	try {
-		const slots = new Scanner(strings, false).run();
+		const scan = new Scanner(strings, false);
+		const slots = scan.run();
 		let neutral = false;
 		try {
 			const f = new Scanner(strings, true).run();
@@ -744,7 +867,12 @@ function compute(strings: TemplateStringsArray): Analysis | ScanError {
 		} catch (e) {
 			if (!(e instanceof ScanError)) throw e;
 		}
-		return { slots, neutral };
+		return {
+			slots,
+			neutral,
+			noscript: noscriptSafe(strings, slots),
+			select: !scan.selectUnsafe,
+		};
 	} catch (e) {
 		if (e instanceof ScanError) return e;
 		throw e;

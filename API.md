@@ -39,6 +39,13 @@ for the context its slot sits in, as worked out once per call site from the stat
 Everywhere: `null`, `undefined`, `false` and `true` render nothing; `unsafeRaw()` is inserted
 verbatim. Anything else throws `HtmlValueError`.
 
+Three places restrict which `html` fragments a `text` slot accepts: inside `<svg>`/`<math>`
+only fragments that parse the same there; inside `<noscript>` only fragments without `script`
+or `style` slots or a `</noscript`; inside `<select>` only fragments without the tags that older
+parsers ignore there (`<title>`, `<style>`, `<svg>`, …) (design.md §3.6–§3.8). The property
+carries through nesting and `join()`. `<noscript>` content also refuses `script` and `style`
+slots of its own, and `<select>` content those tags.
+
 **Throws:** `HtmlTemplateError` if the template is refused (slot in an unquoted attribute,
 event handler, tag name, comment, …) or `html` is not called as a tagged template;
 `HtmlValueError` if a value has no rendering in its context.

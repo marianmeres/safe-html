@@ -169,6 +169,19 @@ const CORPUS: Tpl[] = [
 			html`<svg viewBox="0 0 ${s} 1"><title>${s}</title><text>${s}</text><a href="${s}"><path d="${s}"/></a>${i}</svg>`,
 	},
 	{ name: "math", render: (s, i = "") => html`<math><mi>${s}</mi><mtext title="${s}">${i}</mtext></math>` },
+	{
+		// with scripting enabled <noscript> is raw text, with it disabled markup: both readings
+		// are checked (see SCRIPTING)
+		name: "noscript",
+		render: (s, i = "") =>
+			html`<noscript><button type="submit" class="${s}" ${attrs({ title: s })}>${s}</button><a href="${s}">${s}</a><a href="/i/${s}?l=${s}">${s}</a><textarea>${s}</textarea>${i}</noscript><p>${s}</p>`,
+	},
+	{
+		// parse5 parses <select> as older browsers do: most start tags inside it are ignored
+		name: "select",
+		render: (s, i = "") =>
+			html`<select name="${s}" ${attrs({ title: s })}><option value="${s}" ${attrs({ selected: true })}>${s}</option><optgroup label="${s}"><option>${s}</option></optgroup>${i}</select><p>${s}</p>`,
+	},
 	{ name: "nested", render: (s, i = "") => html`<ul>${[s, s].map(li)}</ul>${i}` },
 	{ name: "join", render: (s, i = "") => html`<p>${join([s, html`<b>${s}</b>`, i], s)}</p>` },
 	{
@@ -182,26 +195,36 @@ const CORPUS: Tpl[] = [
 	<title>${s}</title>
 	<script type="application/ld+json">${jsonScript({ s })}</script>
 	<style>${styleText(s)}</style>
+	<noscript><link rel="stylesheet" href="/css/${s}.css"><style>.js{display:none}</style></noscript>
 </head>
 <body>
 	<h1 class="${s}">${s}</h1>
 	<a href="${s}">${s}</a>
+	<noscript><p class="${s}">${s}</p></noscript>
 	${i}
 </body>
 </html>`,
 	},
 ];
 
-function tree(t: Tpl, out: SafeHtml): PNode {
-	return (t.doc ? parse(String(out)) : parseFragment(String(out))) as unknown as PNode;
+/** Both parser readings: `<noscript>` is raw text with scripting enabled, markup without. */
+const SCRIPTING = [true, false];
+
+function tree(t: Tpl, out: SafeHtml, scriptingEnabled = true): PNode {
+	const o = { scriptingEnabled };
+	return (t.doc ? parse(String(out), o) : parseFragment(String(out), o)) as unknown as PNode;
 }
 
 function check(t: Tpl, s: string, inner?: [Renderable, Renderable]) {
-	const ref = tree(t, t.render("x", inner?.[0]));
-	const adv = tree(t, t.render(s, inner?.[1]));
-	const label = `${t.name} with ${JSON.stringify(s)}`;
-	assertEquals(shape(adv), shape(ref), label);
-	assertEquals(violations(adv), [], label);
+	const refOut = t.render("x", inner?.[0]);
+	const advOut = t.render(s, inner?.[1]);
+	for (const scripting of SCRIPTING) {
+		const ref = tree(t, refOut, scripting);
+		const adv = tree(t, advOut, scripting);
+		const label = `${t.name} with ${JSON.stringify(s)} (scripting ${scripting ? "on" : "off"})`;
+		assertEquals(shape(adv), shape(ref), label);
+		assertEquals(violations(adv), [], label);
+	}
 }
 
 const rnd = prng(0x5afe);
@@ -209,13 +232,15 @@ const FUZZ = Array.from({ length: 150 }, () => adversarial(rnd));
 
 Deno.test("invariance: every corpus template, fixed vectors and fuzz", () => {
 	for (const t of CORPUS) {
-		assertEquals(violations(tree(t, t.render("x"))), [], t.name);
+		for (const scripting of SCRIPTING) {
+			assertEquals(violations(tree(t, t.render("x"), scripting)), [], t.name);
+		}
 		for (const s of [...VECTORS, ...FUZZ]) check(t, s);
 	}
 });
 
 Deno.test("neutrality: fragments nested into every other template's text slot", () => {
-	const sample = [...VECTORS.slice(0, 20), ...FUZZ.slice(0, 20)];
+	const sample = [...VECTORS.slice(0, 22), ...FUZZ.slice(0, 20)];
 	let nested = 0;
 	let refused = 0;
 	for (const outer of CORPUS) {
@@ -334,4 +359,20 @@ Deno.test("negative controls: the checker does detect breakouts", () => {
 	// ...and <title> inside <svg> is not RCDATA
 	const svgTitle = parseFragment(`<svg><title><a href="javascript:x">x</a></title></svg>`);
 	assert(violations(svgTitle as unknown as PNode).length > 0);
+	// why <noscript> must be checked in both readings, and why script slots are refused there:
+	// with scripting enabled the first </noscript ends it, even inside a script string
+	const ns = `<noscript><script>'</noscript>${bad}'</script></noscript>`;
+	assert(violations(parseFragment(ns) as unknown as PNode).length > 0);
+	assert(violations(parseFragment(ns, { scriptingEnabled: false }) as unknown as PNode).length === 0);
+	assert(differs(t((s) => html`<noscript>${unsafeRaw(s)}</noscript>`), `</noscript>${bad}`));
+	// why <select> needs its own rules: older parsers ignore <title>/<style> there, so their
+	// content is markup, and <script> inside it runs
+	for (const tag of ["title", "style"]) {
+		const sel = parseFragment(`<select><${tag}><script>alert(1)</script></${tag}></select>`);
+		assert(shape(sel as unknown as PNode).includes("script"), tag);
+	}
+	// ...and with scripting disabled its content is markup
+	const nsOff = (s: string) => ({ name: "control", render: () => html`<noscript>${unsafeRaw(s)}</noscript>` });
+	const off = (tpl: Tpl) => shape(tree(tpl, tpl.render(""), false));
+	assert(off(nsOff(bad)) !== off(nsOff("x")));
 });

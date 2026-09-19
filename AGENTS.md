@@ -18,11 +18,14 @@ src/types.ts     public types (Trusted, Renderable, SlotContext, HtmlKit, …)
 src/trusted.ts   TrustedValue (brand via Symbol.for keys, private fields), isTrusted
 src/escape.ts    escapeHtml
 src/url.ts       URL policy: urlScheme (URL-parser-accurate), vetUrl, createPolicy
-src/scanner.ts   context analysis: tokenizer model, slot rules, neutrality, WeakMap cache
+src/scanner.ts   context analysis: tokenizer model, slot rules, neutrality, <noscript>,
+                 <select>, cache
 src/render.ts    value × context rules (renderValue)
 src/helpers.ts   policy-free helpers: jsonScript, scriptText, styleText, unsafeRaw, join
 src/kit.ts       createHtml (html, attrs, url, srcset bound to a policy) + default kit
-tests/           golden scanner tests, render table, helpers, SVG/MathML, parse5 invariance
+tests/           golden scanner tests, render table, helpers, SVG/MathML, <noscript>, <select>,
+                 parse5
+                 invariance (parsed with scripting enabled and disabled)
 bench/           deno bench vs hand-written concatenation
 docs/design.md   normative rules (read before changing scanner or render behavior)
 ```
@@ -66,10 +69,19 @@ docs/design.md   normative rules (read before changing scanner or render behavio
 1. Read docs/design.md §3; locate the state in `Scanner.chunk()`, the slot rule in
    `Scanner.slot()` / `valueSlot()`, tag effects in `emitTag()` / `endTag()`.
 2. Add golden tests (context or exact error substring), and a corpus template in
-   `tests/invariance.test.ts` if a new context shape is involved.
+   `tests/invariance.test.ts` if a new context shape is involved. Check the fuzz alphabet
+   (`PIECES`, `VECTORS` in `tests/_util.ts`) can spell the breakout, and that the vector is in
+   the nesting test's sample: break the rule on purpose and see the suite fail.
 3. Consider the neutrality scan (`new Scanner(strings, true)`): a rule that differs between
-   HTML and foreign content must make the two scans disagree, not silently match.
-4. Update docs/design.md (and §8 if it departs from earlier behavior).
+   HTML and foreign content must make the two scans disagree, not silently match. Consider
+   `<noscript>` too: its content must be safe both as markup and as raw text up to the first
+   `</noscript` (design §3.7). And tree-construction modes that ignore start tags (older
+   `<select>` parsing, design §3.8): parse5 parses that way, newer browsers don't.
+4. A fragment property that a nested fragment can break (neutral, noscript-safe, select-safe)
+   is a flag on the trusted value, computed per template in `compute()` and propagated
+   through `RenderState` in `kit.ts` and `join()`. A new flag gets a new `Symbol.for` key; a
+   value from an older copy of the package must read as the refusing default.
+5. Update docs/design.md (and §8 if it departs from earlier behavior).
 
 ### Change the value × context table
 

@@ -156,13 +156,13 @@ Deno.test('"<!--" inside <script> is refused (escape states are not modeled)', (
 });
 
 Deno.test("unsupported raw-text elements", () => {
-	templateErr(() => html`<noscript>${x}</noscript>`, "<noscript>");
 	templateErr(() => html`<iframe>${x}</iframe>`, "<iframe>");
 	templateErr(() => html`<xmp>${x}</xmp>`, "<xmp>");
 	templateErr(() => html`<noembed>${x}</noembed>`, "<noembed>");
 	templateErr(() => html`<noframes>${x}</noframes>`, "<noframes>");
 	// scanned to their end tag without slots
-	assertEquals(c`<noscript><p title="</noscript>${x}`, ["text"]);
+	assertEquals(c`<iframe><p title="</iframe>${x}`, ["text"]);
+	assertEquals(c`<xmp><b></xmp>${x}`, ["text"]);
 	templateErr(() => html`<plaintext>${x}`, "<plaintext>");
 	templateErr(() => html`<plaintext>`, "ends inside <plaintext>");
 });
