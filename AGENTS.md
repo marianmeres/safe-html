@@ -1,0 +1,92 @@
+# @marianmeres/safe-html — Agent Guide
+
+## Quick Reference
+
+- **What**: `html` tagged template with contextual escaping + helpers (`attrs`, `url`,
+  `srcset`, `jsonScript`, `scriptText`, `styleText`, `join`, `unsafeRaw`, `createHtml`).
+- **Stack**: TypeScript, Deno (primary), npm via `@marianmeres/npmbuild`. Zero runtime deps.
+- **Test**: `deno task test` | **Types**: `deno task check` | **Bench**: `deno task bench` |
+  **npm build**: `deno task npm:build`
+- **Dev-only dep**: `npm:parse5` (tests only; parses rendered output as a browser would).
+- **Status**: `0.x`; stay there until a real page has been ported onto it.
+
+## Project Structure
+
+```
+src/mod.ts       public exports only
+src/types.ts     public types (Trusted, Renderable, SlotContext, HtmlKit, …)
+src/trusted.ts   TrustedValue (brand via Symbol.for keys, private fields), isTrusted
+src/escape.ts    escapeHtml
+src/url.ts       URL policy: urlScheme (URL-parser-accurate), vetUrl, createPolicy
+src/scanner.ts   context analysis: tokenizer model, slot rules, neutrality, WeakMap cache
+src/render.ts    value × context rules (renderValue)
+src/helpers.ts   policy-free helpers: jsonScript, scriptText, styleText, unsafeRaw, join
+src/kit.ts       createHtml (html, attrs, url, srcset bound to a policy) + default kit
+tests/           golden scanner tests, render table, helpers, SVG/MathML, parse5 invariance
+bench/           deno bench vs hand-written concatenation
+docs/design.md   normative rules (read before changing scanner or render behavior)
+```
+
+## Critical Conventions
+
+1. **Safety invariants** (see [docs/design.md](./docs/design.md) §2): given templates that
+   pass analysis and no `unsafeRaw()`, no string value may change document structure. Every
+   change must keep `tests/invariance.test.ts` green.
+2. **Errors depend on the template or the value's type/kind, never on string content.**
+   Blocked URLs are replaced, `</script` is rewritten — never thrown.
+3. **Error messages never contain interpolated values** (attribute names in `attrs()` too:
+   refer to them by index). Template excerpts contain static text only.
+4. **Strictness**: anything the scanner does not model is an `HtmlTemplateError`, never a
+   guess. Relaxing a rule is a minor change; tightening one breaks users.
+5. **Analysis is kit-independent** (one shared cache). Kit-dependent checks (static URL
+   scheme) run at render from `SlotInfo.scheme`.
+6. **`SlotInfo` objects always have the same shape** (create via `slotInfo()`); rendering is
+   hot and relies on monomorphic property access.
+7. **No `Object.freeze` on trusted values** (costs more than a small render); immutability
+   comes from private fields.
+8. **`deno fmt` rewrites the contents of `html`-tagged templates.** Every file whose `html`
+   templates must stay byte-exact (all tests, bench, API.md) starts with
+   `// deno-fmt-ignore-file` (`<!-- deno-fmt-ignore-file -->` in Markdown). Keep it when
+   adding such files.
+9. **No `console.*`** in `src/` (visibility goes through `onBlockedUrl`).
+10. **U+2028 / U+2029 in source**: always write them as `\u` escapes. Some tools turn escapes
+    into the literal characters, which are line terminators and break regex literals.
+
+## Common Tasks
+
+### Add a URL attribute
+
+1. Add the lowercased name to `URL_ATTRIBUTES` in `src/scanner.ts` (also used by `attrs()`).
+2. Add a golden case to `tests/scanner.test.ts` ("URL attributes") and to `URL_ATTRS` in
+   `tests/invariance.test.ts`.
+3. Update docs/design.md §3.4, API.md (`attrs`).
+
+### Change a scanner rule
+
+1. Read docs/design.md §3; locate the state in `Scanner.chunk()`, the slot rule in
+   `Scanner.slot()` / `valueSlot()`, tag effects in `emitTag()` / `endTag()`.
+2. Add golden tests (context or exact error substring), and a corpus template in
+   `tests/invariance.test.ts` if a new context shape is involved.
+3. Consider the neutrality scan (`new Scanner(strings, true)`): a rule that differs between
+   HTML and foreign content must make the two scans disagree, not silently match.
+4. Update docs/design.md (and §8 if it departs from earlier behavior).
+
+### Change the value × context table
+
+Edit `renderValue` / `renderTrusted` in `src/render.ts`, the table test in
+`tests/render.test.ts`, and docs/design.md §4 plus the table in API.md.
+
+## Before Making Changes
+
+- [ ] Read docs/design.md for the rule you touch
+- [ ] `deno task test` (includes parse5 invariance and round-trips) and `deno task check`
+- [ ] `deno lint` and `deno fmt --check`
+- [ ] `deno task bench` if touching `render.ts`, `kit.ts`, `trusted.ts`, `escape.ts`, `url.ts`
+- [ ] Update README / API.md / docs/design.md for user-visible behavior
+
+## Documentation Index
+
+- [README.md](./README.md) — overview, safety lists, usage, porting from Svelte
+- [API.md](./API.md) — full API reference
+- [docs/design.md](./docs/design.md) — normative analysis and rendering rules, algorithms,
+  changes from the original draft
