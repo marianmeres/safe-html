@@ -1,6 +1,6 @@
 {
 	"name": "@marianmeres/safe-html",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"exports": "./src/mod.ts",
 	"tasks": {
 		"test": "deno test",
@@ -22,7 +22,12 @@
 		"parse5": "npm:parse5@^8.0.1"
 	},
 	"publish": {
-		"exclude": ["tests/", "bench/", "scripts/", "tmp/"]
+		"exclude": [
+			"tests/",
+			"bench/",
+			"scripts/",
+			"tmp/"
+		]
 	},
 	"fmt": {
 		"useTabs": true,
