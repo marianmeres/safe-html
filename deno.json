@@ -5,7 +5,7 @@
 	"tasks": {
 		"test": "deno test",
 		"test:watch": "deno test --watch",
-		"check": "deno check src/mod.ts tests/ bench/",
+		"check": "deno check src/mod.ts tests/ bench/ example/",
 		"bench": "deno bench",
 		"npm:build": "deno run -A scripts/build-npm.ts",
 		"npm:publish": "deno run -A scripts/build-npm.ts && cd ./.npm-dist && npm publish --access=public",
@@ -16,6 +16,7 @@
 	},
 	"imports": {
 		"@marianmeres/npmbuild": "jsr:@marianmeres/npmbuild@^1.16.0",
+		"@marianmeres/vanilla": "npm:@marianmeres/vanilla@^1.10.0",
 		"@std/assert": "jsr:@std/assert@^1.0.19",
 		"@std/fs": "jsr:@std/fs@^1.0.24",
 		"@std/path": "jsr:@std/path@^1.1.6",
@@ -26,6 +27,7 @@
 			"tests/",
 			"bench/",
 			"scripts/",
+			"example/",
 			"tmp/"
 		]
 	},

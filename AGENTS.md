@@ -27,6 +27,8 @@ tests/           golden scanner tests, render table, helpers, SVG/MathML, <noscr
                  parse5
                  invariance (parsed with scripting enabled and disabled)
 bench/           deno bench vs hand-written concatenation
+example/         runnable SSR servers (01 hello, 02 blog, 03 URL policy,
+                 04 SSR + @marianmeres/vanilla `enhance`); each takes --print
 docs/design.md   normative rules (read before changing scanner or render behavior)
 ```
 
@@ -48,7 +50,7 @@ docs/design.md   normative rules (read before changing scanner or render behavio
 7. **No `Object.freeze` on trusted values** (costs more than a small render); immutability
    comes from private fields.
 8. **`deno fmt` rewrites the contents of `html`-tagged templates.** Every file whose `html`
-   templates must stay byte-exact (all tests, bench, API.md) starts with
+   templates must stay byte-exact (all tests, bench, example, API.md) starts with
    `// deno-fmt-ignore-file` (`<!-- deno-fmt-ignore-file -->` in Markdown). Keep it when
    adding such files.
 9. **No `console.*`** in `src/` (visibility goes through `onBlockedUrl`).
@@ -102,3 +104,4 @@ Edit `renderValue` / `renderTrusted` in `src/render.ts`, the table test in
 - [API.md](./API.md) — full API reference
 - [docs/design.md](./docs/design.md) — normative analysis and rendering rules, algorithms,
   changes from the original draft
+- [example/README.md](./example/README.md) — the runnable examples and what each one shows

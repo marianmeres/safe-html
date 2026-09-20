@@ -83,6 +83,21 @@ html`<img src="${url(dataUri, { schemes: ["data"] })}">`;    // allow a scheme f
 ```
 <!-- deno-fmt-ignore-end -->
 
+## Examples
+
+Four runnable servers under [example/](example/), smallest first — a single value in four
+slots, a small blog, a URL policy, and a server-rendered app enhanced in the browser by
+[`@marianmeres/vanilla`](https://jsr.io/@marianmeres/vanilla) that still works with
+JavaScript disabled. Each renders hostile data on purpose, and each takes `--print` to dump
+its HTML to stdout.
+
+```sh
+deno run --allow-net example/01-hello.ts            # http://localhost:8801/
+deno run             example/02-blog.ts --print     # just the bytes
+```
+
+See [example/README.md](example/README.md) for the index.
+
 ## What is rejected
 
 <!-- deno-fmt-ignore-start -->

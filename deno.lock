@@ -12,6 +12,7 @@
     "jsr:@std/path@^1.1.4": "1.1.6",
     "jsr:@std/path@^1.1.5": "1.1.6",
     "jsr:@std/path@^1.1.6": "1.1.6",
+    "npm:@marianmeres/vanilla@^1.10.0": "1.10.0",
     "npm:parse5@^8.0.1": "8.0.1"
   },
   "jsr": {
@@ -53,6 +54,9 @@
     }
   },
   "npm": {
+    "@marianmeres/vanilla@1.10.0": {
+      "integrity": "sha512-WCD+1gwNm6N1rb2E29gFvaM+oM40N+oBJmBncU8ZM2TdTLk/0CHUg9wvCA9fayngD8BGr2mhqS4qWn+Ht4OI3w=="
+    },
     "entities@8.1.0": {
       "integrity": "sha512-kxL7msIffSuh9aaFAMD7rxAIuTRMAHMeBtgHW2yUdWw732ZNh4MehkF2gdjvtdmikkaIP9bFDDJOPlsvm7avrA=="
     },
@@ -63,12 +67,16 @@
       ]
     }
   },
+  "remote": {
+    "https://esm.sh/@marianmeres/vanilla@1.10.0": "9c860c86c137c5c9f7c7c09b93ecdf1bccdf22bbfb5b417c81976eae291efb9e"
+  },
   "workspace": {
     "dependencies": [
       "jsr:@marianmeres/npmbuild@^1.16.0",
       "jsr:@std/assert@^1.0.19",
       "jsr:@std/fs@^1.0.24",
       "jsr:@std/path@^1.1.6",
+      "npm:@marianmeres/vanilla@^1.10.0",
       "npm:parse5@^8.0.1"
     ]
   }
