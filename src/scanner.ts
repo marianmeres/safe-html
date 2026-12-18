@@ -187,13 +187,24 @@ const RAW = 15;
 
 /** Internal failure; turned into an `HtmlTemplateError` with an excerpt. */
 class ScanError {
+	readonly reason: string;
+	readonly slot?: number;
+	readonly chunk?: number;
+	readonly offset?: number;
+	readonly useRaw: boolean;
 	constructor(
-		readonly reason: string,
-		readonly slot?: number,
-		readonly chunk?: number,
-		readonly offset?: number,
-		readonly useRaw = false,
-	) {}
+		reason: string,
+		slot?: number,
+		chunk?: number,
+		offset?: number,
+		useRaw = false,
+	) {
+		this.reason = reason;
+		this.slot = slot;
+		this.chunk = chunk;
+		this.offset = offset;
+		this.useRaw = useRaw;
+	}
 }
 
 const closerCache = new Map<string, RegExp>();
@@ -239,6 +250,8 @@ function settleScheme(prefix: string): string | false {
 }
 
 class Scanner {
+	readonly strings: readonly string[];
+	readonly floor: boolean;
 	readonly slots: SlotInfo[] = [];
 	state = TEXT;
 	k = 0; // current chunk
@@ -276,7 +289,9 @@ class Scanner {
 	integration = ""; // inside an integration point
 	integrationHtml = false; // SVG integration point (content parsed as HTML)
 
-	constructor(readonly strings: readonly string[], readonly floor: boolean) {
+	constructor(strings: readonly string[], floor: boolean) {
+		this.strings = strings;
+		this.floor = floor;
 		if (floor) this.ns = "generic";
 	}
 
