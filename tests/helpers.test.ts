@@ -160,6 +160,8 @@ test("jsonScript: safe in <script>, same value", () => {
 	const s = String(jsonScript(v));
 	assert.deepStrictEqual(/[<>&\u2028\u2029]/.test(s), false);
 	assert.deepStrictEqual(JSON.parse(s), v);
+	// the output must also be a JS expression: indirect eval reads it as a script would
+	// biome-ignore lint/security/noGlobalEval lint/complexity/noCommaOperator: that is the check
 	assert.deepStrictEqual((0, eval)(`(${s})`), v);
 	assert.deepStrictEqual(String(jsonScript("x", 2)), '"x"');
 	assert.deepStrictEqual(String(jsonScript({ a: 1 }, 2)), '{\n  "a": 1\n}');

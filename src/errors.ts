@@ -61,16 +61,17 @@ export class HtmlValueError extends TypeError {
 	}
 }
 
+/** An arbitrary object, read only to probe it for the brand and its kind. */
+type Probed = Record<PropertyKey, unknown>;
+
 /** Describes a value by type or kind, never by content. */
 export function describe(v: unknown): string {
 	if (v === null) return "null";
 	const t = typeof v;
 	if (t !== "object") return t;
-	// biome-ignore lint/suspicious/noExplicitAny: probes an arbitrary value for the brand
 	const kind =
-		(v as any)?.[Symbol.for("@marianmeres/safe-html/brand")] === true
-			? // biome-ignore lint/suspicious/noExplicitAny: reads the kind of a value that carries the brand
-				(v as any).kind
+		(v as Probed)?.[Symbol.for("@marianmeres/safe-html/brand")] === true
+			? (v as Probed).kind
 			: undefined;
 	if (typeof kind === "string") return `Trusted<${kind}>`;
 	if (Array.isArray(v)) return "array";

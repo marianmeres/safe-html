@@ -683,7 +683,8 @@ class Scanner {
 				return;
 			}
 			case ATTR_VALUE_QUOTED:
-				return this.valueSlot(next, fail);
+				this.valueSlot(next, fail);
+				return;
 			case BEFORE_ATTR_NAME:
 			case AFTER_ATTR_NAME:
 			case AFTER_ATTR_VALUE_QUOTED:

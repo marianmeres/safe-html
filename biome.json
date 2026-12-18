@@ -66,6 +66,9 @@
 		"enabled": true,
 		"rules": {
 			"preset": "recommended",
+			"style": {
+				"useTemplate": "off"
+			},
 			"suspicious": {
 				"noTemplateCurlyInString": "off"
 			}

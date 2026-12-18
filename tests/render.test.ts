@@ -83,6 +83,7 @@ test("arrays: text, rcdata and attr-list only", () => {
 	row([attrs({ a: 1 }), attrs({ b: true })], { "attr-list": ' a="1" b' });
 	row([], { text: "", rcdata: "", "attr-list": "" });
 	// sparse arrays
+	// biome-ignore lint/suspicious/noSparseArray: the hole is the case under test
 	row([, "a"] as Renderable[], { text: "a", rcdata: "a" });
 });
 
@@ -126,6 +127,7 @@ test("objects, functions, symbols, dates, promises are refused everywhere", () =
 	];
 	for (const v of bad) row(v as Renderable, {});
 	valueErr(() => html`<p>${Promise.resolve(1) as unknown as string}</p>`, "await");
+	// biome-ignore lint/suspicious/noThenProperty: a thenable is the case under test
 	valueErr(() => html`<p>${{ then() {} } as unknown as string}</p>`, "await");
 	const e = valueErr(() => html`<p>${new Date(0) as unknown as string}</p>`);
 	assert.deepStrictEqual(e.received, "Date");

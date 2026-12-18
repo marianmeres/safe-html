@@ -53,6 +53,7 @@ export function renderValue(
 		if (ctx === "text" || ctx === "attr-value" || ctx === "rcdata") {
 			return escapeHtml(v);
 		}
+		// biome-ignore lint/style/noNonNullAssertion: URL slots come from a kit, which passes its policy
 		if (ctx === "url") return escapeHtml(vet(v, slot, policy!));
 		return refuse(v, slot, index);
 	}
@@ -80,6 +81,7 @@ export function renderValue(
 		}
 	} else if (typeof v === "number" || typeof v === "bigint") {
 		if (ctx === "text" || ctx === "attr-value" || ctx === "rcdata") return String(v);
+		// biome-ignore lint/style/noNonNullAssertion: URL slots come from a kit, which passes its policy
 		if (ctx === "url") return escapeHtml(vet(String(v), slot, policy!));
 	}
 	return refuse(v, slot, index);
