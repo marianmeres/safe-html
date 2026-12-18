@@ -109,8 +109,10 @@ function renderTrusted(v: Trusted, slot: SlotInfo, st: RenderState): string | un
 		case "attrs":
 			return ctx === "attr-list" ? s : undefined;
 		case "url":
-			return ctx === "text" || ctx === "rcdata" || ctx === "attr-value" ||
-					ctx === "url"
+			return ctx === "text" ||
+				ctx === "rcdata" ||
+				ctx === "attr-value" ||
+				ctx === "url"
 				? escapeHtml(s)
 				: undefined;
 		case "srcset":
@@ -125,8 +127,7 @@ function renderTrusted(v: Trusted, slot: SlotInfo, st: RenderState): string | un
 }
 
 function vet(value: string, slot: SlotInfo, policy: UrlPolicy): string {
-	return vetUrl(value, policy, slot.tag, slot.attr) ??
-		policy.blockedUrl;
+	return vetUrl(value, policy, slot.tag, slot.attr) ?? policy.blockedUrl;
 }
 
 function refuse(v: unknown, slot: SlotInfo, index: number | undefined): never {
@@ -138,24 +139,27 @@ function refuse(v: unknown, slot: SlotInfo, index: number | undefined): never {
 		msg = "async values are not supported: await before rendering";
 	} else if (isTrusted(v)) {
 		if (v.kind === "html" && ctx === "text") {
-			msg = slot.foreign && !isNeutral(v)
-				? "this HTML fragment can't go inside <svg>/<math>: it contains markup that parses differently there (e.g. <style>, <p>)"
-				: slot.noscript && !isNoscriptSafe(v)
-				? 'this HTML fragment can\'t go inside <noscript>: it has a <script>/<style> slot or a "</noscript" that would end the element'
-				: "this HTML fragment can't go inside <select>: it contains a tag that older parsers ignore there (e.g. <style>, <title>, <svg>)";
+			msg =
+				slot.foreign && !isNeutral(v)
+					? "this HTML fragment can't go inside <svg>/<math>: it contains markup that parses differently there (e.g. <style>, <p>)"
+					: slot.noscript && !isNoscriptSafe(v)
+						? 'this HTML fragment can\'t go inside <noscript>: it has a <script>/<style> slot or a "</noscript" that would end the element'
+						: "this HTML fragment can't go inside <select>: it contains a tag that older parsers ignore there (e.g. <style>, <title>, <svg>)";
 		} else if (v.kind === "html" && (ctx === "attr-value" || ctx === "url")) {
 			msg = "an html fragment can't be an attribute value";
-		} else {msg = `cannot render ${received} in ${ctx} context: ${
+		} else {
+			msg = `cannot render ${received} in ${ctx} context: ${
 				HINTS[ctx] || "not allowed"
-			}`;}
+			}`;
+		}
 	} else if (
-		typeof v === "function" || typeof v === "symbol" ||
+		typeof v === "function" ||
+		typeof v === "symbol" ||
 		(typeof v === "object" && !Array.isArray(v))
 	) {
 		msg = "this value has no HTML rendering: convert it to a string first";
 	} else if (Array.isArray(v)) {
-		msg =
-			`arrays render only in text and attribute-list slots, not in ${ctx} context`;
+		msg = `arrays render only in text and attribute-list slots, not in ${ctx} context`;
 	} else msg = `cannot render ${received} in ${ctx} context: ${HINTS[ctx]}`;
 	throw new HtmlValueError(msg, { slot: index, context: ctx, received });
 }

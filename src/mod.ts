@@ -13,6 +13,12 @@
  * // <a href="about:invalid#blocked">&lt;b&gt;hi&lt;/b&gt;</a>
  * ```
  */
+
+export { HtmlTemplateError, HtmlValueError } from "./errors.ts";
+export { escapeHtml } from "./escape.ts";
+export { join, jsonScript, scriptText, styleText, unsafeRaw } from "./helpers.ts";
+export { attrs, createHtml, html, srcset, url } from "./kit.ts";
+export { isTrusted } from "./trusted.ts";
 export type {
 	AttrValue,
 	BlockedUrlInfo,
@@ -28,9 +34,4 @@ export type {
 	Trusted,
 	TrustedKind,
 } from "./types.ts";
-export { attrs, createHtml, html, srcset, url } from "./kit.ts";
-export { join, jsonScript, scriptText, styleText, unsafeRaw } from "./helpers.ts";
-export { escapeHtml } from "./escape.ts";
-export { isTrusted } from "./trusted.ts";
-export { HtmlTemplateError, HtmlValueError } from "./errors.ts";
 export { DEFAULT_URL_SCHEMES } from "./url.ts";

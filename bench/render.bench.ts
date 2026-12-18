@@ -26,29 +26,58 @@ const nav = rows.slice(0, 10).map((r) => ({ label: r.name, href: `/u/${r.id}` })
 
 // ---- hand-written baseline -------------------------------------------------------------
 
-const safeUrl = (u: string) => /^\s*(?:javascript|data|vbscript):/i.test(u) ? "about:invalid#blocked" : u;
+const safeUrl = (u: string) =>
+	/^\s*(?:javascript|data|vbscript):/i.test(u) ? "about:invalid#blocked" : u;
 
 function tableByHand(): string {
-	let out = "<table><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Score</th></tr></thead><tbody>";
+	let out =
+		"<table><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Score</th></tr></thead><tbody>";
 	for (const r of rows) {
-		out += '<tr><td>' + r.id + '</td><td><a href="' + escapeHtml(safeUrl(r.url)) + '">' +
-			escapeHtml(r.name) + "</a></td><td>" + escapeHtml(r.email) + "</td><td>" + r.score +
+		out +=
+			"<tr><td>" +
+			r.id +
+			'</td><td><a href="' +
+			escapeHtml(safeUrl(r.url)) +
+			'">' +
+			escapeHtml(r.name) +
+			"</a></td><td>" +
+			escapeHtml(r.email) +
+			"</td><td>" +
+			r.score +
 			"</td></tr>";
 	}
 	return out + "</tbody></table>";
 }
 
 function pageByHand(): string {
-	let out = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' +
-		escapeHtml("Comments & more") + '</title><script type="application/ld+json">' +
-		JSON.stringify({ "@type": "WebPage", name: "Comments" }).replace(/</g, "\\u003c") +
+	let out =
+		'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' +
+		escapeHtml("Comments & more") +
+		'</title><script type="application/ld+json">' +
+		JSON.stringify({ "@type": "WebPage", name: "Comments" }).replace(
+			/</g,
+			"\\u003c",
+		) +
 		"</script></head><body><nav><ul>";
-	for (const l of nav) out += '<li><a href="' + escapeHtml(l.href) + '">' + escapeHtml(l.label) + "</a></li>";
+	for (const l of nav)
+		out +=
+			'<li><a href="' +
+			escapeHtml(l.href) +
+			'">' +
+			escapeHtml(l.label) +
+			"</a></li>";
 	out += "</ul></nav><main><h1>Comments</h1>";
 	for (const c of comments) {
-		out += '<article class="comment" id="c-' + c.id + '"><h2><a href="' +
-			escapeHtml(safeUrl(c.url)) + '">' + escapeHtml(c.name) + "</a></h2><p>" +
-			escapeHtml(c.email) + "</p></article>";
+		out +=
+			'<article class="comment" id="c-' +
+			c.id +
+			'"><h2><a href="' +
+			escapeHtml(safeUrl(c.url)) +
+			'">' +
+			escapeHtml(c.name) +
+			"</a></h2><p>" +
+			escapeHtml(c.email) +
+			"</p></article>";
 	}
 	return out + "</main></body></html>";
 }
@@ -64,7 +93,8 @@ const table = () =>
 const Comment = (c: Row) =>
 	html`<article class="comment" id="c-${c.id}"><h2><a href="${c.url}">${c.name}</a></h2><p>${c.email}</p></article>`;
 
-const NavItem = (l: { label: string; href: string }) => html`<li><a href="${l.href}">${l.label}</a></li>`;
+const NavItem = (l: { label: string; href: string }) =>
+	html`<li><a href="${l.href}">${l.label}</a></li>`;
 
 const page = () =>
 	html`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${"Comments & more"}</title><script type="application/ld+json">${jsonScript({ "@type": "WebPage", name: "Comments" })}</script></head><body><nav><ul>${nav.map(NavItem)}</ul></nav><main><h1>Comments</h1>${comments.map(Comment)}</main></body></html>`;
@@ -85,9 +115,11 @@ summary(() => {
 	});
 	group("escape", () => {
 		bench("escapeHtml: no specials (fast path)", () =>
-			escapeHtml("The quick brown fox jumps over the lazy dog, again and again."));
+			escapeHtml("The quick brown fox jumps over the lazy dog, again and again."),
+		);
 		bench("escapeHtml: with specials", () =>
-			escapeHtml(`The <quick> "brown" fox & the 'lazy' dog, again & again.`));
+			escapeHtml(`The <quick> "brown" fox & the 'lazy' dog, again & again.`),
+		);
 	});
 });
 

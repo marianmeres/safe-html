@@ -17,7 +17,13 @@
 import process from "node:process";
 import { serve } from "@marianmeres/demino/node";
 // In an app: import { createHtml, DEFAULT_URL_SCHEMES, ... } from "@marianmeres/safe-html";
-import { createHtml, DEFAULT_URL_SCHEMES, join, type SafeHtml, styleText } from "../src/mod.ts";
+import {
+	createHtml,
+	DEFAULT_URL_SCHEMES,
+	join,
+	type SafeHtml,
+	styleText,
+} from "../src/mod.ts";
 
 /**
  * A kit is `html` + `attrs` + `url` + `srcset` bound to one URL policy. The default
@@ -44,18 +50,19 @@ const SAMPLES = [
 	"#only-a-fragment",
 	"mailto:hi@example.com",
 	"tel:+421900000000",
-	"sms:+421900000000",                        // allowed only because this kit added it
+	"sms:+421900000000", // allowed only because this kit added it
 	"javascript:alert(1)",
-	"jAvAsCrIpT:alert(1)",                      // the scheme is case-insensitive
-	"java\tscript:alert(1)",                    // …and ignores embedded tabs/newlines
-	"  \n javascript:alert(1)",                 // …and leading control characters
+	"jAvAsCrIpT:alert(1)", // the scheme is case-insensitive
+	"java\tscript:alert(1)", // …and ignores embedded tabs/newlines
+	"  \n javascript:alert(1)", // …and leading control characters
 	"data:text/html,<script>alert(1)</script>",
 	"vbscript:msgbox(1)",
-	"//evil.example/takeover",                  // protocol-relative: RELATIVE, so allowed
+	"//evil.example/takeover", // protocol-relative: RELATIVE, so allowed
 ];
 
 /** A one-off opt-in: `schemes` *replaces* the kit's list for this single value. */
-const DOT = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Ccircle cx='7' cy='7' r='6' fill='%2316a34a'/%3E%3C/svg%3E";
+const DOT =
+	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Ccircle cx='7' cy='7' r='6' fill='%2316a34a'/%3E%3C/svg%3E";
 
 const CSS = `
 	body { font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; max-width: 60rem;
@@ -128,10 +135,10 @@ function showTemplateErrors() {
 	console.log("Rejected at analysis time (no data involved):");
 	const attempts: [string, () => SafeHtml][] = [
 		["unquoted attribute", () => html`<a href=${"x"}>`],
-		["event handler",      () => html`<button onclick="${"x"}">`],
-		["static scheme",      () => html`<a href="javascript:go('${"x"}')">`],
+		["event handler", () => html`<button onclick="${"x"}">`],
+		["static scheme", () => html`<a href="javascript:go('${"x"}')">`],
 		["two slots in a URL", () => html`<img src="${"a"}${"b"}">`],
-		["slot in a comment",  () => html`<!-- ${"x"} -->`],
+		["slot in a comment", () => html`<!-- ${"x"} -->`],
 		["slot in a tag name", () => html`<${"div"}>`],
 	];
 	for (const [label, attempt] of attempts) {
@@ -163,6 +170,7 @@ await serve(
 	{
 		port: 8803,
 		webSockets: false,
-		onListen: ({ port }) => console.log(`03-url-policy  →  http://localhost:${port}/`),
+		onListen: ({ port }) =>
+			console.log(`03-url-policy  →  http://localhost:${port}/`),
 	},
 );

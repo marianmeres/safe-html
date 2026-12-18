@@ -106,45 +106,50 @@ const app = enhance("#app", (el, track) => {
 	/* One listener per event type on #app, dispatching by `data-on="event:action"`.
 	 * Every handler starts by cancelling the browser's own behaviour — without JS that
 	 * behaviour (submit the form / follow the link) is what runs the app. */
-	track(delegate(el, {
-		add: (e) => {
-			e.preventDefault();
-			addTodo(r.input.value);
-		},
-		toggle: (e, target) => {
-			e.preventDefault();
-			const li = rowOf(target);
-			const done = !isDone(li);
-			setDone(li, done); // optimistic: the DOM changes now…
-			recount();
-			applyFilter();
-			fetch(api(li.dataset.id), { // …the server catches up after
-				method: "PATCH",
-				headers: { "content-type": "application/json" },
-				body: JSON.stringify({ done }),
-			});
-		},
-		remove: (e, target) => {
-			e.preventDefault();
-			const li = rowOf(target);
-			li.remove();
-			recount();
-			applyFilter();
-			fetch(api(li.dataset.id), { method: "DELETE" });
-		},
-		filter: (e, target) => {
-			e.preventDefault();
-			filter.set(target.dataset.arg);
-		},
-	}));
+	track(
+		delegate(el, {
+			add: (e) => {
+				e.preventDefault();
+				addTodo(r.input.value);
+			},
+			toggle: (e, target) => {
+				e.preventDefault();
+				const li = rowOf(target);
+				const done = !isDone(li);
+				setDone(li, done); // optimistic: the DOM changes now…
+				recount();
+				applyFilter();
+				fetch(api(li.dataset.id), {
+					// …the server catches up after
+					method: "PATCH",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ done }),
+				});
+			},
+			remove: (e, target) => {
+				e.preventDefault();
+				const li = rowOf(target);
+				li.remove();
+				recount();
+				applyFilter();
+				fetch(api(li.dataset.id), { method: "DELETE" });
+			},
+			filter: (e, target) => {
+				e.preventDefault();
+				filter.set(target.dataset.arg);
+			},
+		}),
+	);
 
 	/* `subscribe` runs immediately by default, so both of these sync themselves to the
 	 * server-rendered markup on mount — then keep it in step. */
 	track(filter.subscribe(applyFilter));
 	recount();
-	track(remaining.subscribe((n) => {
-		r.count.textContent = `${n} left`;
-	}));
+	track(
+		remaining.subscribe((n) => {
+			r.count.textContent = `${n} left`;
+		}),
+	);
 
 	return { filter, remaining };
 });

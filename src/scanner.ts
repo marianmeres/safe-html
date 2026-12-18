@@ -692,7 +692,8 @@ class Scanner {
 					fail(`attribute-list slot on <${this.tag}> is not supported`);
 				}
 				if (
-					next !== "" && !(isWs(next[0]) || next[0] === ">" || next[0] === "/")
+					next !== "" &&
+					!(isWs(next[0]) || next[0] === ">" || next[0] === "/")
 				) {
 					fail(
 						'an attribute-list slot must be followed by whitespace, ">" or "/"',
@@ -752,7 +753,8 @@ class Scanner {
 		let info: SlotInfo;
 		if (attr === "srcset" || attr === "imagesrcset") {
 			if (
-				this.valueSlots > 0 || !WS_ONLY.test(this.valueStatic) ||
+				this.valueSlots > 0 ||
+				!WS_ONLY.test(this.valueStatic) ||
 				after === null ||
 				!WS_ONLY.test(after)
 			) {
@@ -763,14 +765,13 @@ class Scanner {
 			// a later slot in a URL value: the first one already settled the scheme
 			info = slotInfo("attr-value", tag, attr);
 		} else {
-			const prefix = this.valueStatic.replace(/[\t\n\r]/g, "").replace(
-				LEADING_C0_SPACE,
-				"",
-			);
+			const prefix = this.valueStatic
+				.replace(/[\t\n\r]/g, "")
+				.replace(LEADING_C0_SPACE, "");
 			if (prefix === "") {
 				const rest = (after ?? next).replace(/[\t\n\r]/g, "");
-				const ok = /^[/?#]/.test(rest) ||
-					(after !== null && ONLY_C0_SPACE.test(rest));
+				const ok =
+					/^[/?#]/.test(rest) || (after !== null && ONLY_C0_SPACE.test(rest));
 				if (!ok) {
 					fail(
 						'a URL value that starts with a slot must be the slot alone, or continue with "/", "?" or "#": build the URL in code',
@@ -876,8 +877,12 @@ function compute(strings: TemplateStringsArray): Analysis | ScanError {
 				const g = f[i];
 				// rcdata accepts a subset of what text accepts, and renders it identically
 				if (h.context === "rcdata") return g.context === "text";
-				return h.context === g.context && h.tag === g.tag && h.attr === g.attr &&
-					h.scheme === g.scheme;
+				return (
+					h.context === g.context &&
+					h.tag === g.tag &&
+					h.attr === g.attr &&
+					h.scheme === g.scheme
+				);
 			});
 		} catch (e) {
 			if (!(e instanceof ScanError)) throw e;
@@ -902,9 +907,12 @@ export function analyze(strings: TemplateStringsArray): Analysis {
 	let a = cache.get(strings);
 	if (a === undefined) {
 		if (
-			!Array.isArray(strings) || !Object.isFrozen(strings) ||
-			!Array.isArray(strings.raw) || !Object.isFrozen(strings.raw) ||
-			strings.raw.length !== strings.length || strings.length === 0
+			!Array.isArray(strings) ||
+			!Object.isFrozen(strings) ||
+			!Array.isArray(strings.raw) ||
+			!Object.isFrozen(strings.raw) ||
+			strings.raw.length !== strings.length ||
+			strings.length === 0
 		) {
 			throw new HtmlTemplateError(
 				"html must be called as a tagged template: html`…`",
@@ -953,7 +961,7 @@ export function templateError(
 	}
 	const from = Math.max(0, mark - 40);
 	const to = Math.min(text.length, mark + 50);
-	const excerpt = (from > 0 ? "…" : "") + text.slice(from, to) +
-		(to < text.length ? "…" : "");
+	const excerpt =
+		(from > 0 ? "…" : "") + text.slice(from, to) + (to < text.length ? "…" : "");
 	return new HtmlTemplateError(reason, excerpt, slot);
 }

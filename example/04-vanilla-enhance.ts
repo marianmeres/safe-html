@@ -61,10 +61,10 @@ const TODOS: Todo[] = [
 const VANILLA = "https://esm.sh/@marianmeres/vanilla@1.10.0";
 
 const FILTERS = ["all", "active", "done"] as const;
-type Filter = typeof FILTERS[number];
+type Filter = (typeof FILTERS)[number];
 
 const asFilter = (v: string | null): Filter =>
-	(FILTERS as readonly string[]).includes(v ?? "") ? v as Filter : "all";
+	(FILTERS as readonly string[]).includes(v ?? "") ? (v as Filter) : "all";
 
 const matches = (t: Todo, f: Filter) => f === "all" || (f === "done") === t.done;
 
@@ -109,7 +109,10 @@ const CSS = `
  * nothing — so the server ships every row and hides the ones the filter excludes,
  * exactly as the client will once it takes over.
  */
-const Row = (t: Todo, filter: Filter) => html`<li class="${t.done ? "row done" : "row"}" data-id="${t.id}" data-state="${t.done ? "done" : "active"}" ${attrs({ hidden: !matches(t, filter) })}>
+const Row = (
+	t: Todo,
+	filter: Filter,
+) => html`<li class="${t.done ? "row done" : "row"}" data-id="${t.id}" data-state="${t.done ? "done" : "active"}" ${attrs({ hidden: !matches(t, filter) })}>
 			<form class="inline" method="post" action="/toggle">
 				<input type="hidden" name="id" value="${t.id}">
 				<input type="hidden" name="filter" value="${filter}">
@@ -209,7 +212,9 @@ if (process.argv.includes("--print")) {
 const CLIENT = new URL("./04-vanilla-enhance.client.js", import.meta.url);
 
 const htmlResponse = (body: SafeHtml) =>
-	new Response(String(body), { headers: { "content-type": "text/html; charset=utf-8" } });
+	new Response(String(body), {
+		headers: { "content-type": "text/html; charset=utf-8" },
+	});
 
 const json = (data: unknown, status = 200) =>
 	new Response(JSON.stringify(data), {
@@ -218,7 +223,8 @@ const json = (data: unknown, status = 200) =>
 	});
 
 /** POST / redirect / GET — the no-JS path, so a reload never re-posts the form. */
-const seeOther = (to: string) => new Response(null, { status: 303, headers: { location: to } });
+const seeOther = (to: string) =>
+	new Response(null, { status: 303, headers: { location: to } });
 
 const find = (id: number) => TODOS.findIndex((t) => t.id === id);
 
@@ -260,7 +266,11 @@ await serve(
 		if (path === "/api/todos" && req.method === "POST") {
 			// (Node types a JSON body as unknown; Deno typed it any)
 			const { text } = (await req.json()) as { text?: unknown };
-			const todo: Todo = { id: nextId++, text: String(text ?? "").trim(), done: false };
+			const todo: Todo = {
+				id: nextId++,
+				text: String(text ?? "").trim(),
+				done: false,
+			};
 			if (!todo.text) return json({ error: "empty" }, 400);
 			TODOS.push(todo);
 			return json(todo, 201);
@@ -285,6 +295,8 @@ await serve(
 		port: 8804,
 		webSockets: false,
 		onListen: ({ port }) =>
-			console.log(`04-vanilla-enhance  →  http://localhost:${port}/  (try it with JS disabled too)`),
+			console.log(
+				`04-vanilla-enhance  →  http://localhost:${port}/  (try it with JS disabled too)`,
+			),
 	},
 );

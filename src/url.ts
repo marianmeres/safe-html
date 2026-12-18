@@ -39,9 +39,8 @@ export function normalizeSchemes(list: readonly string[]): ReadonlySet<string> {
 	}
 	const out = new Set<string>();
 	for (const entry of list) {
-		const s = typeof entry === "string"
-			? entry.trim().toLowerCase().replace(/:$/, "")
-			: "";
+		const s =
+			typeof entry === "string" ? entry.trim().toLowerCase().replace(/:$/, "") : "";
 		if (!SCHEME_NAME.test(s)) {
 			throw new TypeError(
 				`Invalid URL scheme in urlSchemes: ${JSON.stringify(entry)}`,
@@ -59,7 +58,8 @@ export function createPolicy(options: HtmlOptions = {}): UrlPolicy {
 		throw new TypeError("blockedUrl must be a string");
 	}
 	if (
-		options.onBlockedUrl !== undefined && typeof options.onBlockedUrl !== "function"
+		options.onBlockedUrl !== undefined &&
+		typeof options.onBlockedUrl !== "function"
 	) {
 		throw new TypeError("onBlockedUrl must be a function");
 	}
@@ -82,13 +82,18 @@ export function urlScheme(value: string): string | null {
 	let dirty = false;
 	for (i++; i < n; i++) {
 		const c = value.charCodeAt(i);
-		if (c === 58) { // ":"
+		if (c === 58) {
+			// ":"
 			const s = value.slice(start, i);
 			return (dirty ? s.replace(/[\t\n\r]/g, "") : s).toLowerCase();
 		}
 		if (c === 9 || c === 10 || c === 13) dirty = true;
 		else if (
-			!isAlpha(c) && !(c >= 48 && c <= 57) && c !== 43 && c !== 45 && c !== 46
+			!isAlpha(c) &&
+			!(c >= 48 && c <= 57) &&
+			c !== 43 &&
+			c !== 45 &&
+			c !== 46
 		) {
 			return null; // not [A-Za-z0-9+.-]
 		}

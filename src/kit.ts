@@ -104,7 +104,9 @@ export function createHtml(options: HtmlOptions = {}): HtmlKit {
 
 	function attrs(record: Readonly<Record<string, AttrValue>>): SafeAttrs {
 		if (
-			record === null || typeof record !== "object" || Array.isArray(record) ||
+			record === null ||
+			typeof record !== "object" ||
+			Array.isArray(record) ||
 			isTrusted(record)
 		) {
 			throw new HtmlValueError("attrs() takes a plain object", {
@@ -137,9 +139,10 @@ export function createHtml(options: HtmlOptions = {}): HtmlKit {
 			}
 			const value = record[name];
 			if (value === null || value === undefined || value === false) continue;
-			out += value === true
-				? " " + name
-				: " " + name + '="' + attrValue(lower, value, n) + '"';
+			out +=
+				value === true
+					? " " + name
+					: " " + name + '="' + attrValue(lower, value, n) + '"';
 		}
 		return makeTrusted("attrs", out);
 	}

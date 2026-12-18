@@ -13,7 +13,15 @@ import {
 } from "../src/mod.ts";
 import { valueErr } from "./_util.ts";
 
-type Ctx = "text" | "rcdata" | "attr-list" | "attr-value" | "url" | "srcset" | "script" | "style";
+type Ctx =
+	| "text"
+	| "rcdata"
+	| "attr-list"
+	| "attr-value"
+	| "url"
+	| "srcset"
+	| "script"
+	| "style";
 
 // one template per context; returns what the slot rendered
 const at: Record<Ctx, (v: Renderable) => string> = {
@@ -53,7 +61,13 @@ test("string", () => {
 });
 
 test("number and bigint", () => {
-	for (const [v, s] of [[42, "42"], [-0, "0"], [1.5, "1.5"], [NaN, "NaN"], [10n, "10"]] as const) {
+	for (const [v, s] of [
+		[42, "42"],
+		[-0, "0"],
+		[1.5, "1.5"],
+		[NaN, "NaN"],
+		[10n, "10"],
+	] as const) {
 		row(v, { text: s, rcdata: s, "attr-value": s, url: s });
 	}
 });
@@ -81,7 +95,12 @@ test("cyclic arrays fail on structure, not content", () => {
 test("trusted kinds", () => {
 	row(html`<b>x</b>`, { text: "<b>x</b>" });
 	row(attrs({ id: "a" }), { "attr-list": ' id="a"' });
-	row(url("/a&b"), { text: "/a&amp;b", rcdata: "/a&amp;b", "attr-value": "/a&amp;b", url: "/a&amp;b" });
+	row(url("/a&b"), {
+		text: "/a&amp;b",
+		rcdata: "/a&amp;b",
+		"attr-value": "/a&amp;b",
+		url: "/a&amp;b",
+	});
 	row(srcset([{ url: "/a.png", descriptor: "2x" }]), {
 		srcset: "/a.png 2x",
 		"attr-value": "/a.png 2x",
@@ -129,8 +148,14 @@ test("errors carry slot, context and kind, never the value", () => {
 
 test("booleans as in JSX; numbers render (the 0 trap)", () => {
 	const items: string[] = [];
-	assert.deepStrictEqual(String(html`<p>${items.length > 0 && html`<b>n</b>`}</p>`), "<p></p>");
-	assert.deepStrictEqual(String(html`<p>${items.length && html`<b>n</b>`}</p>`), "<p>0</p>");
+	assert.deepStrictEqual(
+		String(html`<p>${items.length > 0 && html`<b>n</b>`}</p>`),
+		"<p></p>",
+	);
+	assert.deepStrictEqual(
+		String(html`<p>${items.length && html`<b>n</b>`}</p>`),
+		"<p>0</p>",
+	);
 });
 
 test("nesting keeps fragments verbatim and whitespace exact", () => {
@@ -142,5 +167,8 @@ test("nesting keeps fragments verbatim and whitespace exact", () => {
 	assert.deepStrictEqual(JSON.stringify({ out }), JSON.stringify({ out: String(out) }));
 	// an untagged template makes a plain string: double-escaped, never injected
 	const frag = html`<b>x</b>`;
-	assert.deepStrictEqual(String(html`<p>${`<i>${frag}</i>`}</p>`), "<p>&lt;i&gt;&lt;b&gt;x&lt;/b&gt;&lt;/i&gt;</p>");
+	assert.deepStrictEqual(
+		String(html`<p>${`<i>${frag}</i>`}</p>`),
+		"<p>&lt;i&gt;&lt;b&gt;x&lt;/b&gt;&lt;/i&gt;</p>",
+	);
 });

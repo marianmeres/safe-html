@@ -19,7 +19,15 @@
 import process from "node:process";
 import { serve } from "@marianmeres/demino/node";
 // In an app: import { attrs, html, join, jsonScript, srcset, styleText } from "@marianmeres/safe-html";
-import { attrs, html, join, jsonScript, type SafeHtml, srcset, styleText } from "../src/mod.ts";
+import {
+	attrs,
+	html,
+	join,
+	jsonScript,
+	type SafeHtml,
+	srcset,
+	styleText,
+} from "../src/mod.ts";
 
 interface Post {
 	slug: string;
@@ -42,7 +50,8 @@ const POSTS: Post[] = [
 		author: { name: "Ada", url: "https://example.com/ada" },
 		tags: ["html", "security"],
 		cover: "https://picsum.photos/seed/contextual",
-		excerpt: "The template's static markup already says where every slot sits. Work it out once, cache it, and escaping stops being a per-value decision.",
+		excerpt:
+			"The template's static markup already says where every slot sits. Work it out once, cache it, and escaping stops being a per-value decision.",
 		body: "A tagged template hands the tag two things: the static strings, which never change for a given call site, and the values, which change on every render. Everything about *where* a value lands is in the first half.",
 	},
 	{
@@ -52,7 +61,8 @@ const POSTS: Post[] = [
 		author: { name: "Grace", url: "mailto:grace@example.com" },
 		tags: ["html", "notes"],
 		cover: "https://picsum.photos/seed/sanitise",
-		excerpt: "An escaper keeps every byte of your data and makes it inert. A sanitiser throws bytes away and hopes what is left is inert.",
+		excerpt:
+			"An escaper keeps every byte of your data and makes it inert. A sanitiser throws bytes away and hopes what is left is inert.",
 		body: "Reach for a sanitiser only where you genuinely need to accept markup from a user — and then run it before the value ever reaches a template.",
 		draft: true,
 	},
@@ -61,7 +71,10 @@ const POSTS: Post[] = [
 		slug: "hostile",
 		title: `</h2><script>alert("title")</script>`,
 		date: "2026-04-01",
-		author: { name: `" onmouseover="alert('author')`, url: "javascript:alert('href')" },
+		author: {
+			name: `" onmouseover="alert('author')`,
+			url: "javascript:alert('href')",
+		},
 		tags: [`" onfocus="alert('tag')`, "<b>bold?</b>"],
 		cover: "https://picsum.photos/seed/hostile",
 		excerpt: `<img src=x onerror=alert('excerpt')> and a lone quote: " and a stray tag: <div`,
@@ -113,7 +126,12 @@ ${head}
 /** `join()` separates rendered values — and skips `null` / `undefined` / booleans, so a
  *  conditional item leaves no stray separator behind. */
 const TagList = (tags: string[]) =>
-	join(tags.map((t) => html`<a class="tag" href="/?tag=${encodeURIComponent(t)}">${t}</a>`), " ");
+	join(
+		tags.map(
+			(t) => html`<a class="tag" href="/?tag=${encodeURIComponent(t)}">${t}</a>`,
+		),
+		" ",
+	);
 
 /** `attrs()` takes a whole record. URL attributes in it are vetted exactly as a
  *  `href="${…}"` slot would be — the hostile author's `javascript:` URL included. */
@@ -139,14 +157,13 @@ const PostCard = (post: Post) => html`<article>
 	<p>${TagList(post.tags)}</p>
 </article>`;
 
-const IndexPage = () => Layout(
-	"Posts",
-	html`<meta name="description" content="Example blog index">`,
-	html`<h1>Posts</h1>
-	${POSTS.length > 0
-		? POSTS.map(PostCard)
-		: html`<p>Nothing published yet.</p>`}`,
-);
+const IndexPage = () =>
+	Layout(
+		"Posts",
+		html`<meta name="description" content="Example blog index">`,
+		html`<h1>Posts</h1>
+	${POSTS.length > 0 ? POSTS.map(PostCard) : html`<p>Nothing published yet.</p>`}`,
+	);
 
 /** A data island. `jsonScript()` is the only way a value may enter `<script>` raw text
  *  as data; `</script>`, `<`, `>`, `&`, U+2028 and U+2029 come out as `\uXXXX` escapes. */
@@ -159,11 +176,12 @@ const jsonLd = (post: Post) => ({
 	keywords: post.tags,
 });
 
-const PostPage = (post: Post) => Layout(
-	post.title,
-	html`<meta name="description" content="${post.excerpt}">
+const PostPage = (post: Post) =>
+	Layout(
+		post.title,
+		html`<meta name="description" content="${post.excerpt}">
 <script type="application/ld+json">${jsonScript(jsonLd(post), 2)}</script>`,
-	html`<article>
+		html`<article>
 	<h1>${post.title}</h1>
 	${Byline(post)}
 	<img src="${post.cover}/800/400" alt="Cover for ${post.title}">
@@ -171,15 +189,16 @@ const PostPage = (post: Post) => Layout(
 	<p>${TagList(post.tags)}</p>
 	<p class="meta"><a href="/">← all posts</a></p>
 </article>`,
-);
+	);
 
-const NotFoundPage = (slug: string) => Layout(
-	"Not found",
-	html`<meta name="robots" content="noindex">`,
-	html`<h1>404</h1>
+const NotFoundPage = (slug: string) =>
+	Layout(
+		"Not found",
+		html`<meta name="robots" content="noindex">`,
+		html`<h1>404</h1>
 	<p>No post has the slug <code>${slug}</code>.</p>
 	<p class="meta"><a href="/">← all posts</a></p>`,
-);
+	);
 
 if (process.argv.includes("--print")) {
 	console.log(String(IndexPage()));
@@ -197,7 +216,9 @@ await serve(
 		const { pathname } = new URL(req.url);
 		if (pathname === "/") return respond(IndexPage());
 
-		const slug = pathname.startsWith("/post/") ? decodeURIComponent(pathname.slice(6)) : "";
+		const slug = pathname.startsWith("/post/")
+			? decodeURIComponent(pathname.slice(6))
+			: "";
 		const post = POSTS.find((p) => p.slug === slug);
 		return post ? respond(PostPage(post)) : respond(NotFoundPage(slug), 404);
 	},

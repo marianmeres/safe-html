@@ -7,8 +7,8 @@ import { test } from "node:test";
 import { parse, parseFragment } from "parse5";
 import {
 	attrs,
-	html,
 	HtmlValueError,
+	html,
 	join,
 	jsonScript,
 	type Renderable,
@@ -47,7 +47,9 @@ function shape(node: PNode): string {
 		.filter(Boolean)
 		.join(",");
 	if (!node.tagName) return `(${kids})`;
-	const names = (node.attrs ?? []).map((a) => (a.prefix ? a.prefix + ":" : "") + a.name).sort();
+	const names = (node.attrs ?? [])
+		.map((a) => (a.prefix ? a.prefix + ":" : "") + a.name)
+		.sort();
 	return `${NS[node.namespaceURI ?? ""] ?? "?"}${node.tagName}[${names}](${kids})`;
 }
 
@@ -59,14 +61,26 @@ function* elements(node: PNode): Generator<PNode> {
 }
 
 const URL_ATTRS = new Set([
-	"href", "src", "action", "formaction", "poster", "cite", "background", "longdesc",
-	"manifest", "codebase", "icon",
+	"href",
+	"src",
+	"action",
+	"formaction",
+	"poster",
+	"cite",
+	"background",
+	"longdesc",
+	"manifest",
+	"codebase",
+	"icon",
 ]);
 
 function urlAllowed(u: string): boolean {
 	const scheme = urlScheme(u);
-	return scheme === null || DEFAULT_URL_SCHEMES.includes(scheme) ||
-		u.replace(LEADING_C0_SPACE, "").startsWith("about:invalid#blocked");
+	return (
+		scheme === null ||
+		DEFAULT_URL_SCHEMES.includes(scheme) ||
+		u.replace(LEADING_C0_SPACE, "").startsWith("about:invalid#blocked")
+	);
 }
 
 /** URLs of a srcset value, per the HTML srcset parsing algorithm (descriptors skipped). */
@@ -98,7 +112,8 @@ function violations(root: PNode): string[] {
 	const out: string[] = [];
 	for (const el of elements(root)) {
 		for (const a of el.attrs ?? []) {
-			if (/^on/i.test(a.name)) out.push(`event handler ${a.name} on <${el.tagName}>`);
+			if (/^on/i.test(a.name))
+				out.push(`event handler ${a.name} on <${el.tagName}>`);
 			if (URL_ATTRS.has(a.name) && !urlAllowed(a.value)) {
 				out.push(`URL ${a.name} on <${el.tagName}>`);
 			}
@@ -124,7 +139,8 @@ const CORPUS: Tpl[] = [
 	{ name: "text", render: (s, i = "") => html`<p class="c">${s}</p><div>${i}</div>` },
 	{
 		name: "attr-value",
-		render: (s, i = "") => html`<p title="${s}" data-x='${s}' class="a ${s} b">${i}</p>`,
+		render: (s, i = "") =>
+			html`<p title="${s}" data-x='${s}' class="a ${s} b">${i}</p>`,
 	},
 	{
 		name: "url",
@@ -136,7 +152,10 @@ const CORPUS: Tpl[] = [
 		render: (s, i = "") =>
 			html`<a href="mailto:${s}">m</a><a href="https://x.test/${s}">h</a><a href="?q=${s}">q</a>${i}`,
 	},
-	{ name: "rcdata", render: (s, i = "") => html`<title>t${s}</title><textarea>a${s}</textarea>${i}` },
+	{
+		name: "rcdata",
+		render: (s, i = "") => html`<title>t${s}</title><textarea>a${s}</textarea>${i}`,
+	},
 	{
 		name: "script-json",
 		render: (s, i = "") =>
@@ -167,7 +186,11 @@ const CORPUS: Tpl[] = [
 		render: (s, i = "") =>
 			html`<svg viewBox="0 0 ${s} 1"><title>${s}</title><text>${s}</text><a href="${s}"><path d="${s}"/></a>${i}</svg>`,
 	},
-	{ name: "math", render: (s, i = "") => html`<math><mi>${s}</mi><mtext title="${s}">${i}</mtext></math>` },
+	{
+		name: "math",
+		render: (s, i = "") =>
+			html`<math><mi>${s}</mi><mtext title="${s}">${i}</mtext></math>`,
+	},
 	{
 		// with scripting enabled <noscript> is raw text, with it disabled markup: both readings
 		// are checked (see SCRIPTING)
@@ -182,7 +205,10 @@ const CORPUS: Tpl[] = [
 			html`<select name="${s}" ${attrs({ title: s })}><option value="${s}" ${attrs({ selected: true })}>${s}</option><optgroup label="${s}"><option>${s}</option></optgroup>${i}</select><p>${s}</p>`,
 	},
 	{ name: "nested", render: (s, i = "") => html`<ul>${[s, s].map(li)}</ul>${i}` },
-	{ name: "join", render: (s, i = "") => html`<p>${join([s, html`<b>${s}</b>`, i], s)}</p>` },
+	{
+		name: "join",
+		render: (s, i = "") => html`<p>${join([s, html`<b>${s}</b>`, i], s)}</p>`,
+	},
 	{
 		name: "document",
 		doc: true,
@@ -211,7 +237,9 @@ const SCRIPTING = [true, false];
 
 function tree(t: Tpl, out: SafeHtml, scriptingEnabled = true): PNode {
 	const o = { scriptingEnabled };
-	return (t.doc ? parse(String(out), o) : parseFragment(String(out), o)) as unknown as PNode;
+	return (t.doc
+		? parse(String(out), o)
+		: parseFragment(String(out), o)) as unknown as PNode;
 }
 
 function check(t: Tpl, s: string, inner?: [Renderable, Renderable]) {
@@ -232,7 +260,11 @@ const FUZZ = Array.from({ length: 150 }, () => adversarial(rnd));
 test("invariance: every corpus template, fixed vectors and fuzz", () => {
 	for (const t of CORPUS) {
 		for (const scripting of SCRIPTING) {
-			assert.deepStrictEqual(violations(tree(t, t.render("x"), scripting)), [], t.name);
+			assert.deepStrictEqual(
+				violations(tree(t, t.render("x"), scripting)),
+				[],
+				t.name,
+			);
 		}
 		for (const s of [...VECTORS, ...FUZZ]) check(t, s);
 	}
@@ -283,12 +315,18 @@ test("round-trip: text, attribute value, RCDATA, raw text", () => {
 	for (const s of [...VECTORS, ...FUZZ]) {
 		const label = JSON.stringify(s);
 		const f = parseFragment(
-			String(html`<p title="${s}">${s}</p><textarea>a${s}</textarea><title>${s}</title>`),
+			String(
+				html`<p title="${s}">${s}</p><textarea>a${s}</textarea><title>${s}</title>`,
+			),
 		) as unknown as PNode;
 		// NUL in body text is dropped by the parser; elsewhere it becomes U+FFFD
 		assert.deepStrictEqual(textOf(only(f, "p")), lf(s).replace(/\0/g, ""), label);
 		assert.deepStrictEqual(only(f, "p").attrs?.[0].value, nulToFffd(lf(s)), label);
-		assert.deepStrictEqual(textOf(only(f, "textarea")), "a" + nulToFffd(lf(s)), label);
+		assert.deepStrictEqual(
+			textOf(only(f, "textarea")),
+			"a" + nulToFffd(lf(s)),
+			label,
+		);
 		assert.deepStrictEqual(textOf(only(f, "title")), nulToFffd(lf(s)), label);
 
 		const j = parseFragment(
@@ -298,16 +336,24 @@ test("round-trip: text, attribute value, RCDATA, raw text", () => {
 
 		const js = String(scriptText(s));
 		const k = parseFragment(
-			String(html`<script>${scriptText(s)}</script><script>x ${scriptText(s)}/script>--></script>`),
+			String(
+				html`<script>${scriptText(s)}</script><script>x ${scriptText(s)}/script>--></script>`,
+			),
 		) as unknown as PNode;
 		const scripts = [...elements(k)].filter((e) => e.tagName === "script");
 		assert.deepStrictEqual(scripts.length, 2, label);
 		assert.deepStrictEqual(textOf(scripts[0]), nulToFffd(lf(js)), label);
-		assert.deepStrictEqual(textOf(scripts[1]), nulToFffd(lf(`x ${js}/script>-->`)), label);
+		assert.deepStrictEqual(
+			textOf(scripts[1]),
+			nulToFffd(lf(`x ${js}/script>-->`)),
+			label,
+		);
 
 		const css = String(styleText(s));
 		const st = parseFragment(
-			String(html`<style>${styleText(s)}</style><style>${styleText(s)}/style></style>`),
+			String(
+				html`<style>${styleText(s)}</style><style>${styleText(s)}/style></style>`,
+			),
 		) as unknown as PNode;
 		const styles = [...elements(st)].filter((e) => e.tagName === "style");
 		assert.deepStrictEqual(styles.length, 2, label);
@@ -326,15 +372,23 @@ test("round-trip: jsonScript over random JSON values", () => {
 		if (k === 3) return null;
 		if (k === 4) return Array.from({ length: Math.floor(r() * 4) }, () => val(d + 1));
 		return Object.fromEntries(
-			Array.from({ length: Math.floor(r() * 4) }, () => [adversarial(r, 3), val(d + 1)]),
+			Array.from({ length: Math.floor(r() * 4) }, () => [
+				adversarial(r, 3),
+				val(d + 1),
+			]),
 		);
 	};
 	for (let i = 0; i < 300; i++) {
 		const v = val(0);
 		const f = parseFragment(
-			String(html`<script type="application/ld+json">${jsonScript(v)}</script><p>${"after"}</p>`),
+			String(
+				html`<script type="application/ld+json">${jsonScript(v)}</script><p>${"after"}</p>`,
+			),
 		) as unknown as PNode;
-		assert.deepStrictEqual(JSON.parse(textOf(only(f, "script"))), JSON.parse(JSON.stringify(v)));
+		assert.deepStrictEqual(
+			JSON.parse(textOf(only(f, "script"))),
+			JSON.parse(JSON.stringify(v)),
+		);
 		assert.deepStrictEqual(textOf(only(f, "p")), "after");
 	}
 });
@@ -348,30 +402,71 @@ test("negative controls: the checker does detect breakouts", () => {
 		return shape(adv) !== shape(ref) || violations(adv).length > 0;
 	};
 	// unsafeRaw is unchecked, so these must be caught by the checker
-	assert.ok(differs(t((s) => html`<p>${unsafeRaw(s)}</p>`), bad));
-	assert.ok(differs(t((s) => html`<a href="${unsafeRaw(s)}">x</a>`), "javascript:alert(1)"));
-	assert.ok(differs(t((s) => html`<script>${unsafeRaw(s)}</script>`), `</script>${bad}`));
-	assert.ok(differs(t((s) => html`<p title="${unsafeRaw(s)}">`), `" onmouseover="x`));
+	assert.ok(
+		differs(
+			t((s) => html`<p>${unsafeRaw(s)}</p>`),
+			bad,
+		),
+	);
+	assert.ok(
+		differs(
+			t((s) => html`<a href="${unsafeRaw(s)}">x</a>`),
+			"javascript:alert(1)",
+		),
+	);
+	assert.ok(
+		differs(
+			t((s) => html`<script>${unsafeRaw(s)}</script>`),
+			`</script>${bad}`,
+		),
+	);
+	assert.ok(
+		differs(
+			t((s) => html`<p title="${unsafeRaw(s)}">`),
+			`" onmouseover="x`,
+		),
+	);
 	// why SVG needs its own rules: <style> inside <svg> is not raw text...
-	assert.ok(violations(parseFragment(`<svg><style>${bad}</style></svg>`) as unknown as PNode).length > 0);
-	assert.ok(violations(parseFragment(`<style>${bad}</style>`) as unknown as PNode).length === 0);
+	assert.ok(
+		violations(parseFragment(`<svg><style>${bad}</style></svg>`) as unknown as PNode)
+			.length > 0,
+	);
+	assert.ok(
+		violations(parseFragment(`<style>${bad}</style>`) as unknown as PNode).length ===
+			0,
+	);
 	// ...and <title> inside <svg> is not RCDATA
-	const svgTitle = parseFragment(`<svg><title><a href="javascript:x">x</a></title></svg>`);
+	const svgTitle = parseFragment(
+		`<svg><title><a href="javascript:x">x</a></title></svg>`,
+	);
 	assert.ok(violations(svgTitle as unknown as PNode).length > 0);
 	// why <noscript> must be checked in both readings, and why script slots are refused there:
 	// with scripting enabled the first </noscript ends it, even inside a script string
 	const ns = `<noscript><script>'</noscript>${bad}'</script></noscript>`;
 	assert.ok(violations(parseFragment(ns) as unknown as PNode).length > 0);
-	assert.ok(violations(parseFragment(ns, { scriptingEnabled: false }) as unknown as PNode).length === 0);
-	assert.ok(differs(t((s) => html`<noscript>${unsafeRaw(s)}</noscript>`), `</noscript>${bad}`));
+	assert.ok(
+		violations(parseFragment(ns, { scriptingEnabled: false }) as unknown as PNode)
+			.length === 0,
+	);
+	assert.ok(
+		differs(
+			t((s) => html`<noscript>${unsafeRaw(s)}</noscript>`),
+			`</noscript>${bad}`,
+		),
+	);
 	// why <select> needs its own rules: older parsers ignore <title>/<style> there, so their
 	// content is markup, and <script> inside it runs
 	for (const tag of ["title", "style"]) {
-		const sel = parseFragment(`<select><${tag}><script>alert(1)</script></${tag}></select>`);
+		const sel = parseFragment(
+			`<select><${tag}><script>alert(1)</script></${tag}></select>`,
+		);
 		assert.ok(shape(sel as unknown as PNode).includes("script"), tag);
 	}
 	// ...and with scripting disabled its content is markup
-	const nsOff = (s: string) => ({ name: "control", render: () => html`<noscript>${unsafeRaw(s)}</noscript>` });
+	const nsOff = (s: string) => ({
+		name: "control",
+		render: () => html`<noscript>${unsafeRaw(s)}</noscript>`,
+	});
 	const off = (tpl: Tpl) => shape(tree(tpl, tpl.render(""), false));
 	assert.ok(off(nsOff(bad)) !== off(nsOff("x")));
 });

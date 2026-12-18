@@ -22,7 +22,10 @@ test("the cache is shared across kits", () => {
 	t(html, "http://x");
 	t(kit.html, "http://x");
 	assert.deepStrictEqual(analysisCount() - before, 1);
-	assert.deepStrictEqual(String(t(kit.html, "http://x")), '<a href="about:invalid#blocked">');
+	assert.deepStrictEqual(
+		String(t(kit.html, "http://x")),
+		'<a href="about:invalid#blocked">',
+	);
 });
 
 test("failed analyses are cached too", () => {
@@ -31,7 +34,9 @@ test("failed analyses are cached too", () => {
 	for (let i = 0; i < 5; i++) {
 		try {
 			bad("x");
-		} catch { /* expected */ }
+		} catch {
+			/* expected */
+		}
 	}
 	assert.deepStrictEqual(analysisCount() - before, 1);
 });

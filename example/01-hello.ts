@@ -80,6 +80,8 @@ await serve(
 		port: 8801,
 		webSockets: false,
 		onListen: ({ port }) =>
-			console.log(`01-hello  →  http://localhost:${port}/?q=${encodeURIComponent(PAYLOAD)}`),
+			console.log(
+				`01-hello  →  http://localhost:${port}/?q=${encodeURIComponent(PAYLOAD)}`,
+			),
 	},
 );

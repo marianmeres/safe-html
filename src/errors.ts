@@ -20,8 +20,8 @@ export class HtmlTemplateError extends Error {
 		super(
 			excerpt
 				? `${message}\n    ${
-					slot === undefined ? "in" : `slot ${slot} in`
-				}: ${excerpt}`
+						slot === undefined ? "in" : `slot ${slot} in`
+					}: ${excerpt}`
 				: message,
 		);
 		this.excerpt = excerpt;
@@ -51,7 +51,9 @@ export class HtmlValueError extends TypeError {
 			details.slot !== undefined ? `slot ${details.slot}` : "",
 			details.context ? `context ${details.context}` : "",
 			`received ${details.received}`,
-		].filter(Boolean).join(", ");
+		]
+			.filter(Boolean)
+			.join(", ");
 		super(`${message} (${where})`);
 		this.slot = details.slot;
 		this.context = details.context;
@@ -65,10 +67,11 @@ export function describe(v: unknown): string {
 	const t = typeof v;
 	if (t !== "object") return t;
 	// biome-ignore lint/suspicious/noExplicitAny: probes an arbitrary value for the brand
-	const kind = (v as any)?.[Symbol.for("@marianmeres/safe-html/brand")] === true
-		// biome-ignore lint/suspicious/noExplicitAny: reads the kind of a value that carries the brand
-		? (v as any).kind
-		: undefined;
+	const kind =
+		(v as any)?.[Symbol.for("@marianmeres/safe-html/brand")] === true
+			? // biome-ignore lint/suspicious/noExplicitAny: reads the kind of a value that carries the brand
+				(v as any).kind
+			: undefined;
 	if (typeof kind === "string") return `Trusted<${kind}>`;
 	if (Array.isArray(v)) return "array";
 	const tag = Object.prototype.toString.call(v).slice(8, -1);

@@ -22,16 +22,16 @@ function html(strings: TemplateStringsArray, ...values: Renderable[]): SafeHtml;
 The template tag. Returns a trusted, immutable `SafeHtml`. Each interpolated value is rendered
 for the context its slot sits in, as worked out once per call site from the static markup:
 
-| Context      | Where                                   | Accepts                                                        |
-| ------------ | --------------------------------------- | -------------------------------------------------------------- |
-| `text`       | element content                         | strings and numbers (escaped), `html`/`join()` fragments, `url()`, arrays |
-| `rcdata`     | `<title>`, `<textarea>` content         | strings and numbers (escaped), `url()`, arrays                 |
-| `attr-list`  | `<tag ${…}>`                            | `attrs()`, arrays of them                                      |
-| `attr-value` | inside a quoted attribute value         | strings and numbers (escaped), `url()`, `srcset()`             |
-| `url`        | a URL attribute value the slot starts   | strings and numbers (URL policy, then escaped), `url()`        |
-| `srcset`     | a whole `srcset`/`imagesrcset` value    | `srcset()`                                                     |
-| `script`     | `<script>` content                      | `jsonScript()`, `scriptText()`                                 |
-| `style`      | `<style>` content                       | `styleText()`                                                  |
+| Context      | Where                                 | Accepts                                                                   |
+| ------------ | ------------------------------------- | ------------------------------------------------------------------------- |
+| `text`       | element content                       | strings and numbers (escaped), `html`/`join()` fragments, `url()`, arrays |
+| `rcdata`     | `<title>`, `<textarea>` content       | strings and numbers (escaped), `url()`, arrays                            |
+| `attr-list`  | `<tag ${…}>`                          | `attrs()`, arrays of them                                                 |
+| `attr-value` | inside a quoted attribute value       | strings and numbers (escaped), `url()`, `srcset()`                        |
+| `url`        | a URL attribute value the slot starts | strings and numbers (URL policy, then escaped), `url()`                   |
+| `srcset`     | a whole `srcset`/`imagesrcset` value  | `srcset()`                                                                |
+| `script`     | `<script>` content                    | `jsonScript()`, `scriptText()`                                            |
+| `style`      | `<style>` content                     | `styleText()`                                                             |
 
 Everywhere: `null`, `undefined`, `false` and `true` render nothing; `unsafeRaw()` is inserted
 verbatim. Anything else throws `HtmlValueError`.
@@ -78,6 +78,7 @@ exports (`html`, `attrs`, `url`, `srcset`) are `createHtml()` with default optio
 cached per call site and shared by all kits.
 
 **Parameters:**
+
 - `options.urlSchemes` (`readonly string[]`, optional) — allowed schemes, case-insensitive, with
   or without the colon. Default: `DEFAULT_URL_SCHEMES` (`http`, `https`, `mailto`, `tel`).
 - `options.blockedUrl` (`string`, optional) — what a blocked URL renders as. Default:
@@ -237,8 +238,8 @@ html`<style>${styleText(`:root { --accent: ${validatedHexColor}; }`)}</style>`;
 function unsafeRaw(value: string): Trusted<"unsafe">;
 ```
 
-The escape hatch: inserted verbatim in **any** context, with no checks. It means *trusted*,
-never *cleaned*; this package is not an HTML sanitizer. The name is loud on purpose so every
+The escape hatch: inserted verbatim in **any** context, with no checks. It means _trusted_,
+never _cleaned_; this package is not an HTML sanitizer. The name is loud on purpose so every
 use is greppable.
 
 **Example:**

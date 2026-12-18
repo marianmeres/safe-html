@@ -26,7 +26,15 @@ test("types: only renderable values can be interpolated", () => {
 		srcset([{ descriptor: "2x" }]);
 	};
 	const accept = (): SafeHtml[] => {
-		const list: Renderable = ["a", 1, 2n, null, undefined, true, [html`<b>`, url("/")]];
+		const list: Renderable = [
+			"a",
+			1,
+			2n,
+			null,
+			undefined,
+			true,
+			[html`<b>`, url("/")],
+		];
 		return [
 			html`<p>${list}</p>`,
 			html`<p ${attrs({ a: "1", b: true, c: 1, d: null, href: url("/") })}>`,

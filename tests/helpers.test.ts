@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
 	attrs,
-	html,
 	HtmlValueError,
+	html,
 	isTrusted,
 	join,
 	jsonScript,
@@ -25,30 +25,72 @@ test("attrs: output, booleans, order", () => {
 		n: 0,
 		"data-x": `"<'&>`,
 	});
-	assert.deepStrictEqual(String(a), ' type="submit" disabled n="0" data-x="&quot;&lt;&#39;&amp;&gt;"');
+	assert.deepStrictEqual(
+		String(a),
+		' type="submit" disabled n="0" data-x="&quot;&lt;&#39;&amp;&gt;"',
+	);
 	assert.deepStrictEqual(isTrusted(a, "attrs"), true);
 	assert.deepStrictEqual(
 		String(html`<button ${a}>x</button>`),
 		'<button  type="submit" disabled n="0" data-x="&quot;&lt;&#39;&amp;&gt;">x</button>',
 	);
 	assert.deepStrictEqual(String(attrs({})), "");
-	assert.deepStrictEqual(String(attrs({ "xlink:href": "#a", "x.y": "1", _z: "2" })), ' xlink:href="#a" x.y="1" _z="2"');
+	assert.deepStrictEqual(
+		String(attrs({ "xlink:href": "#a", "x.y": "1", _z: "2" })),
+		' xlink:href="#a" x.y="1" _z="2"',
+	);
 });
 
 test("attrs: URL attributes go through the policy", () => {
-	assert.deepStrictEqual(String(attrs({ href: "javascript:x" })), ' href="about:invalid#blocked"');
-	assert.deepStrictEqual(String(attrs({ SRC: " JAVASCRIPT:x" })), ' SRC="about:invalid#blocked"');
-	assert.deepStrictEqual(String(attrs({ data: "javascript:x" })), ' data="about:invalid#blocked"');
-	assert.deepStrictEqual(String(attrs({ href: "/a?b=1&c=2" })), ' href="/a?b=1&amp;c=2"');
-	assert.deepStrictEqual(String(attrs({ href: url("data:x", { schemes: ["data"] }) })), ' href="data:x"');
-	assert.deepStrictEqual(String(attrs({ href: unsafeRaw("javascript:ok()") })), ' href="javascript:ok()"');
-	assert.deepStrictEqual(String(attrs({ srcset: srcset([{ url: "/a b.png" }]) })), ' srcset="/a%20b.png"');
+	assert.deepStrictEqual(
+		String(attrs({ href: "javascript:x" })),
+		' href="about:invalid#blocked"',
+	);
+	assert.deepStrictEqual(
+		String(attrs({ SRC: " JAVASCRIPT:x" })),
+		' SRC="about:invalid#blocked"',
+	);
+	assert.deepStrictEqual(
+		String(attrs({ data: "javascript:x" })),
+		' data="about:invalid#blocked"',
+	);
+	assert.deepStrictEqual(
+		String(attrs({ href: "/a?b=1&c=2" })),
+		' href="/a?b=1&amp;c=2"',
+	);
+	assert.deepStrictEqual(
+		String(attrs({ href: url("data:x", { schemes: ["data"] }) })),
+		' href="data:x"',
+	);
+	assert.deepStrictEqual(
+		String(attrs({ href: unsafeRaw("javascript:ok()") })),
+		' href="javascript:ok()"',
+	);
+	assert.deepStrictEqual(
+		String(attrs({ srcset: srcset([{ url: "/a b.png" }]) })),
+		' srcset="/a%20b.png"',
+	);
 	valueErr(() => attrs({ srcset: "/a.png 2x" }), "srcset");
 	valueErr(() => attrs({ imagesrcset: "/a.png" }), "srcset");
 });
 
 test("attrs: refused names and values", () => {
-	const names = ["onclick", "ONLOAD", "onx", "srcdoc", "SrcDoc", "ping", "1a", "-a", "a b", 'a"', "a=b", "@click", ":href", ""];
+	const names = [
+		"onclick",
+		"ONLOAD",
+		"onx",
+		"srcdoc",
+		"SrcDoc",
+		"ping",
+		"1a",
+		"-a",
+		"a b",
+		'a"',
+		"a=b",
+		"@click",
+		":href",
+		"",
+	];
 	for (const name of names) valueErr(() => attrs({ [name]: "x" }));
 	const e = valueErr(() => attrs({ ok: "1", "bad name": "SECRET" }));
 	assert.deepStrictEqual(e.message.includes("#1"), true);
@@ -72,7 +114,10 @@ test("srcset: vetting, encoding, descriptors", () => {
 		{ url: "/b b.png", descriptor: "2x" },
 		{ url: "javascript:x", descriptor: "3x" },
 		{ url: ",c,.png,", descriptor: "800w" },
-		{ url: url("data:image/png;base64,AA", { schemes: ["data"] }), descriptor: "1.5x" },
+		{
+			url: url("data:image/png;base64,AA", { schemes: ["data"] }),
+			descriptor: "1.5x",
+		},
 		{ url: "  " },
 		{ url: "" },
 		{ url: "/d\t\n\f\r.png" },
@@ -83,9 +128,24 @@ test("srcset: vetting, encoding, descriptors", () => {
 		String(s),
 		'/a.png, /b%20b.png 2x, %2Cc,.png%2C 800w, data:image/png;base64,AA 1.5x, /d%09%0A%0C%0D.png, /e".png',
 	);
-	assert.deepStrictEqual(String(html`<img srcset="${s}">`).includes("/e&quot;.png"), true);
+	assert.deepStrictEqual(
+		String(html`<img srcset="${s}">`).includes("/e&quot;.png"),
+		true,
+	);
 	assert.deepStrictEqual(String(srcset([])), "");
-	for (const d of ["2", "x", "2X", "-1x", "1.x", ".5x", "1e2w", "2x ", " 2x", "", "2h"]) {
+	for (const d of [
+		"2",
+		"x",
+		"2X",
+		"-1x",
+		"1.x",
+		".5x",
+		"1e2w",
+		"2x ",
+		" 2x",
+		"",
+		"2h",
+	]) {
 		valueErr(() => srcset([{ url: "/a.png", descriptor: d }]), "descriptor");
 	}
 	// descriptors are checked even when the URL is blocked
@@ -103,7 +163,10 @@ test("jsonScript: safe in <script>, same value", () => {
 	assert.deepStrictEqual((0, eval)(`(${s})`), v);
 	assert.deepStrictEqual(String(jsonScript("x", 2)), '"x"');
 	assert.deepStrictEqual(String(jsonScript({ a: 1 }, 2)), '{\n  "a": 1\n}');
-	assert.deepStrictEqual(String(jsonScript({ h: html`<b>` })), '{"h":"\\u003cb\\u003e"}');
+	assert.deepStrictEqual(
+		String(jsonScript({ h: html`<b>` })),
+		'{"h":"\\u003cb\\u003e"}',
+	);
 	valueErr(() => jsonScript(undefined), "no JSON representation");
 	valueErr(() => jsonScript(() => 1), "no JSON representation");
 	valueErr(() => jsonScript(1, "</script>" as never), "space");
@@ -120,7 +183,8 @@ test("scriptText: rewrites that keep meaning", () => {
 	assert.deepStrictEqual(t("/<!--/u.test(x)"), "/\\x3C!--/u.test(x)");
 	assert.deepStrictEqual(t("if (a < b) {}"), "if (a < b) {}");
 	// meaning is preserved in strings, templates and regexes
-	const src = 'return ["</script>", `<!--${1}`, /<\\/script/u.source, /<!--/u.test("<!--")];';
+	const src =
+		'return ["</script>", `<!--${1}`, /<\\/script/u.source, /<!--/u.test("<!--")];';
 	assert.deepStrictEqual(new Function(t(src))(), new Function(src)());
 	// a trailing partial can't complete a sequence with static text after it
 	for (const tail of ["<", "</", "</s", "</SCRIP", "<!", "<!-"]) {
@@ -132,7 +196,10 @@ test("scriptText: rewrites that keep meaning", () => {
 
 test("styleText: rewrites", () => {
 	const t = (s: string) => String(styleText(s));
-	assert.deepStrictEqual(t('a::after { content: "</style>" }'), 'a::after { content: "<\\/style>" }');
+	assert.deepStrictEqual(
+		t('a::after { content: "</style>" }'),
+		'a::after { content: "<\\/style>" }',
+	);
 	assert.deepStrictEqual(t("</STYLE"), "<\\/STYLE");
 	assert.deepStrictEqual(t("@media (width < 600px) {}"), "@media (width < 600px) {}");
 	for (const tail of ["<", "</", "</st", "</STYL"]) {
@@ -149,8 +216,14 @@ test("unsafeRaw: verbatim, strings only", () => {
 });
 
 test("join: text rules, separators, skips absent values", () => {
-	assert.deepStrictEqual(String(join(["a", "<b>", 1, html`<i>c</i>`], ", ")), "a, &lt;b&gt;, 1, <i>c</i>");
-	assert.deepStrictEqual(String(join(["a", null, false, "b", undefined, true], " | ")), "a | b");
+	assert.deepStrictEqual(
+		String(join(["a", "<b>", 1, html`<i>c</i>`], ", ")),
+		"a, &lt;b&gt;, 1, <i>c</i>",
+	);
+	assert.deepStrictEqual(
+		String(join(["a", null, false, "b", undefined, true], " | ")),
+		"a | b",
+	);
 	assert.deepStrictEqual(String(join(["a", "", "b"], "/")), "a//b");
 	assert.deepStrictEqual(String(join(["a", "b"], html`<br>`)), "a<br>b");
 	assert.deepStrictEqual(String(join(["a", "b"], "<&>")), "a&lt;&amp;&gt;b");
@@ -169,7 +242,10 @@ test("isTrusted and the brand", () => {
 	assert.deepStrictEqual(isTrusted(h, "html"), true);
 	assert.deepStrictEqual(isTrusted(h, "url"), false);
 	assert.deepStrictEqual(isTrusted({ kind: "html", toString: () => "<b>" }), false);
-	assert.deepStrictEqual(isTrusted(JSON.parse(JSON.stringify({ kind: "html" }))), false);
+	assert.deepStrictEqual(
+		isTrusted(JSON.parse(JSON.stringify({ kind: "html" }))),
+		false,
+	);
 	assert.deepStrictEqual(isTrusted(null), false);
 	assert.deepStrictEqual(isTrusted("<b>"), false);
 	// immutable: no setters, state in private fields (modules are strict, so assignment throws)

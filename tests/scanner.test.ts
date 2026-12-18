@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { html, HtmlTemplateError } from "../src/mod.ts";
+import { HtmlTemplateError, html } from "../src/mod.ts";
 import { contexts as c, templateErr } from "./_util.ts";
 
 const x = "x";
@@ -13,7 +13,10 @@ test("text and RCDATA", () => {
 	assert.deepStrictEqual(c`<textarea>a${x}</textarea>`, ["rcdata"]);
 	assert.deepStrictEqual(c`<TITLE>${x}</TITLE >`, ["rcdata"]);
 	// static markup inside RCDATA is text, not markup
-	assert.deepStrictEqual(c`<title><!-- <b title="${x}"></title><p>${x}</p>`, ["rcdata", "text"]);
+	assert.deepStrictEqual(c`<title><!-- <b title="${x}"></title><p>${x}</p>`, [
+		"rcdata",
+		"text",
+	]);
 	assert.deepStrictEqual(c`<textarea></textareax>${x}</textarea>`, ["rcdata"]);
 	// "<" followed by a non-letter is text
 	assert.deepStrictEqual(c`a < b ${x} <1 ${x} <= ${x}`, ["text", "text", "text"]);
@@ -83,7 +86,11 @@ test("URL attributes: prefix rules", () => {
 	assert.deepStrictEqual(c`<div data="${x}">`, ["attr-value"]); // data is a URL on <object> only
 	// the slot settles the scheme, then the value may continue with / ? #
 	assert.deepStrictEqual(c`<a href="${x}/p/${x}">`, ["url", "attr-value"]);
-	assert.deepStrictEqual(c`<a href="${x}?q=${x}#${x}">`, ["url", "attr-value", "attr-value"]);
+	assert.deepStrictEqual(c`<a href="${x}?q=${x}#${x}">`, [
+		"url",
+		"attr-value",
+		"attr-value",
+	]);
 	assert.deepStrictEqual(c`<a href="${x}#top">`, ["url"]);
 	templateErr(() => html`<a href="${x}${x}">`, "slot alone");
 	templateErr(() => html`<a href="${x}:x">`, "slot alone");
@@ -115,8 +122,13 @@ test("URL attributes: prefix rules", () => {
 
 test("raw text: script and style", () => {
 	assert.deepStrictEqual(c`<script>${x}</script>`, ["script"]);
-	assert.deepStrictEqual(c`<script type="application/ld+json">${x}</script>`, ["script"]);
-	assert.deepStrictEqual(c`<script>const a = ${x}, b = ${x};</script>`, ["script", "script"]);
+	assert.deepStrictEqual(c`<script type="application/ld+json">${x}</script>`, [
+		"script",
+	]);
+	assert.deepStrictEqual(c`<script>const a = ${x}, b = ${x};</script>`, [
+		"script",
+		"script",
+	]);
 	assert.deepStrictEqual(c`<style>${x}</style>`, ["style"]);
 	// <script/> still starts raw text (the self-closing flag is ignored)
 	assert.deepStrictEqual(c`<script/>${x}</script>`, ["script"]);
