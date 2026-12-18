@@ -292,7 +292,8 @@ await serve(
 		return new Response("Not found", { status: 404 });
 	},
 	{
-		port: 8804,
+		// PORT overrides it (PORT=0 picks a free port)
+		port: Number(process.env.PORT ?? 21303),
 		webSockets: false,
 		onListen: ({ port }) =>
 			console.log(

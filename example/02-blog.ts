@@ -223,7 +223,8 @@ await serve(
 		return post ? respond(PostPage(post)) : respond(NotFoundPage(slug), 404);
 	},
 	{
-		port: 8802,
+		// PORT overrides it (PORT=0 picks a free port)
+		port: Number(process.env.PORT ?? 21301),
 		webSockets: false,
 		onListen: ({ port }) => console.log(`02-blog  →  http://localhost:${port}/`),
 	},

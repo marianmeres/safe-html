@@ -15,9 +15,10 @@ They run on Node (24.12 or newer runs the `.ts` files as they are) and serve thr
 ```sh
 node example/01-hello.ts             # serve
 node example/02-blog.ts --print      # just the bytes
+PORT=8080 node example/01-hello.ts   # each has its own port (21300–21303); PORT overrides it
 ```
 
-### [01-hello.ts](./01-hello.ts) · <http://localhost:8801/>
+### [01-hello.ts](./01-hello.ts) · <http://localhost:21300/>
 
 The whole round trip in one file. A single `?q=` value lands in four different slots —
 element text, `<title>`, a quoted attribute and an `href` — and each is escaped for where
@@ -27,7 +28,7 @@ it sits. Start here.
 node example/01-hello.ts
 ```
 
-### [02-blog.ts](./02-blog.ts) · <http://localhost:8802/>
+### [02-blog.ts](./02-blog.ts) · <http://localhost:21301/>
 
 Composition, and a tour of the helpers. A layout function, small component functions,
 `.map()` for lists, `? :` and `&&` for conditionals, two routes and a 404 — plus `attrs`,
@@ -38,7 +39,7 @@ in every field it has.
 node example/02-blog.ts
 ```
 
-### [03-url-policy.ts](./03-url-policy.ts) · <http://localhost:8803/>
+### [03-url-policy.ts](./03-url-policy.ts) · <http://localhost:21302/>
 
 URLs that came from outside. Builds its own kit with `createHtml()` — one extra scheme, a
 custom replacement for blocked URLs, and an `onBlockedUrl` hook that logs every block to
@@ -51,7 +52,7 @@ that are rejected before any data exists at all.
 node example/03-url-policy.ts
 ```
 
-### [04-vanilla-enhance.ts](./04-vanilla-enhance.ts) · <http://localhost:8804/>
+### [04-vanilla-enhance.ts](./04-vanilla-enhance.ts) · <http://localhost:21303/>
 
 SSR **and** progressive enhancement, in two files:
 

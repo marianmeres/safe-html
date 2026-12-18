@@ -168,7 +168,8 @@ await serve(
 		});
 	},
 	{
-		port: 8803,
+		// PORT overrides it (PORT=0 picks a free port)
+		port: Number(process.env.PORT ?? 21302),
 		webSockets: false,
 		onListen: ({ port }) =>
 			console.log(`03-url-policy  →  http://localhost:${port}/`),

@@ -90,7 +90,7 @@ its HTML to stdout.
 
 ```sh
 pnpm install                                # the servers use demino's Node adapter
-node example/01-hello.ts                    # http://localhost:8801/
+node example/01-hello.ts                    # http://localhost:21300/
 node example/02-blog.ts --print             # just the bytes
 ```
 

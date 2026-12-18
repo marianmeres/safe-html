@@ -77,7 +77,8 @@ await serve(
 		});
 	},
 	{
-		port: 8801,
+		// PORT overrides it (PORT=0 picks a free port)
+		port: Number(process.env.PORT ?? 21300),
 		webSockets: false,
 		onListen: ({ port }) =>
 			console.log(
