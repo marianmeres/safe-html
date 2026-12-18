@@ -8,9 +8,13 @@ Every one of them renders hostile data on purpose. Open View Source — or use `
 which renders one page to stdout and exits — and compare the payload with the structure
 around it.
 
+They run on Node (24.12 or newer runs the `.ts` files as they are) and serve through
+[demino](https://github.com/marianmeres/demino)'s Node adapter, a dev dependency, so run
+`pnpm install` once first.
+
 ```sh
-deno run --allow-net example/01-hello.ts     # serve
-deno run             example/02-blog.ts --print   # just the bytes
+node example/01-hello.ts             # serve
+node example/02-blog.ts --print      # just the bytes
 ```
 
 ### [01-hello.ts](./01-hello.ts) · <http://localhost:8801/>
@@ -20,7 +24,7 @@ element text, `<title>`, a quoted attribute and an `href` — and each is escape
 it sits. Start here.
 
 ```sh
-deno run --allow-net example/01-hello.ts
+node example/01-hello.ts
 ```
 
 ### [02-blog.ts](./02-blog.ts) · <http://localhost:8802/>
@@ -31,7 +35,7 @@ Composition, and a tour of the helpers. A layout function, small component funct
 in every field it has.
 
 ```sh
-deno run --allow-net example/02-blog.ts
+node example/02-blog.ts
 ```
 
 ### [03-url-policy.ts](./03-url-policy.ts) · <http://localhost:8803/>
@@ -44,7 +48,7 @@ the policy made of each, takes your own via `?u=`, and shows the one-off
 that are rejected before any data exists at all.
 
 ```sh
-deno run --allow-net example/03-url-policy.ts
+node example/03-url-policy.ts
 ```
 
 ### [04-vanilla-enhance.ts](./04-vanilla-enhance.ts) · <http://localhost:8804/>
@@ -69,7 +73,7 @@ already in the document and wires behaviour onto it, rather than building a tree
 own — which is exactly what a safe-html page hands it.
 
 ```sh
-deno run --allow-net --allow-read example/04-vanilla-enhance.ts
+node example/04-vanilla-enhance.ts
 ```
 
 Run it, then turn JavaScript off and reload: the same page still adds, toggles, removes and
@@ -81,9 +85,10 @@ without a single node being re-created.
 - **The import.** The examples import from `../src/mod.ts` so they always exercise this
   working copy. In an application you would write
   `import { html } from "@marianmeres/safe-html";`.
-- **`// deno-fmt-ignore-file`.** Every example starts with it. `deno fmt` reformats the
-  contents of `html`-tagged templates — which changes the bytes you serve — so files whose
-  markup matters opt out. See the [Notes](../README.md#notes) in the main README.
+- **Formatters.** `deno fmt` reformats the contents of `html`-tagged templates — which
+  changes the bytes you serve — so in a project formatted with it, files whose markup matters
+  start with `// deno-fmt-ignore-file`. Biome, which formats this repo, leaves template
+  contents alone. See the [Notes](../README.md#notes) in the main README.
 - **No event handlers in the markup.** `onclick="${…}"` is rejected by design; 04 shows the
   alternative: the server writes `data-on="click:toggle"`, which is data, and the client
   decides what `toggle` means.

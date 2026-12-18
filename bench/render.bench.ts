@@ -1,9 +1,8 @@
-// deno-fmt-ignore-file
-// (deno fmt rewrites the contents of html`…` templates)
 /**
  * Steady-state rendering vs hand-written concatenation with manual escaping.
- * Run: deno task bench
+ * Run: pnpm run bench (mitata, on Node)
  */
+import { bench, group, run, summary } from "mitata";
 import { escapeHtml, html, jsonScript } from "../src/mod.ts";
 
 interface Row {
@@ -74,21 +73,22 @@ const page = () =>
 if (String(table()) !== tableByHand()) throw new Error("table mismatch");
 if (String(page()) !== pageByHand()) throw new Error("page mismatch");
 
-Deno.bench("1000-row table: hand-written", { group: "table", baseline: true }, () => {
-	tableByHand();
+// summary() prints each safe-html case relative to its baseline, as `deno bench` did
+summary(() => {
+	group("table", () => {
+		bench("1000-row table: hand-written", () => tableByHand()).baseline(true);
+		bench("1000-row table: safe-html", () => String(table()));
+	});
+	group("page", () => {
+		bench("page: hand-written", () => pageByHand()).baseline(true);
+		bench("page: safe-html", () => String(page()));
+	});
+	group("escape", () => {
+		bench("escapeHtml: no specials (fast path)", () =>
+			escapeHtml("The quick brown fox jumps over the lazy dog, again and again."));
+		bench("escapeHtml: with specials", () =>
+			escapeHtml(`The <quick> "brown" fox & the 'lazy' dog, again & again.`));
+	});
 });
-Deno.bench("1000-row table: safe-html", { group: "table" }, () => {
-	String(table());
-});
-Deno.bench("page: hand-written", { group: "page", baseline: true }, () => {
-	pageByHand();
-});
-Deno.bench("page: safe-html", { group: "page" }, () => {
-	String(page());
-});
-Deno.bench("escapeHtml: no specials (fast path)", { group: "escape" }, () => {
-	escapeHtml("The quick brown fox jumps over the lazy dog, again and again.");
-});
-Deno.bench("escapeHtml: with specials", { group: "escape" }, () => {
-	escapeHtml(`The <quick> "brown" fox & the 'lazy' dog, again & again.`);
-});
+
+await run();

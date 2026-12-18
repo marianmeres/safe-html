@@ -1,6 +1,3 @@
-<!-- deno-fmt-ignore-file -->
-<!-- (deno fmt would rewrite the html`…` templates in the examples) -->
-
 # API
 
 All exports come from the package root:

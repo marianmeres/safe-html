@@ -10,25 +10,25 @@ worked out once per call site from the template's static markup. Slot positions 
 be made safe (unquoted attributes, event handlers, tag names, comments) are rejected the first
 time the template renders, whatever the data.
 
-Zero dependencies. Runtime-agnostic ESM (Deno, Node, Bun, browsers). For servers that render
-HTML strings without a framework.
+Zero dependencies. Runtime-agnostic ESM (Node, Deno, browsers). For servers that render HTML
+strings without a framework.
 
 ## Installation
-
-```sh
-deno add jsr:@marianmeres/safe-html
-```
 
 ```sh
 npm install @marianmeres/safe-html
 ```
 
-`deno fmt` reformats the contents of `html`-tagged templates, which changes your output. Start
-template files with `// deno-fmt-ignore-file` (see [Notes](#notes)).
+```sh
+deno add jsr:@marianmeres/safe-html
+```
+
+`deno fmt` reformats the contents of `html`-tagged templates, which changes your output. In a
+project formatted with it, start template files with `// deno-fmt-ignore-file` (see
+[Notes](#notes)). Biome leaves template contents alone.
 
 ## Usage
 
-<!-- deno-fmt-ignore-start -->
 ```ts
 import { html, jsonScript } from "@marianmeres/safe-html";
 
@@ -57,12 +57,10 @@ export const page = (title: string, links: Link[], ld: object) =>
 // label "<img src=x onerror=alert(1)>"  → rendered as text
 // href  "javascript:alert(1)"           → rendered as href="about:invalid#blocked"
 ```
-<!-- deno-fmt-ignore-end -->
 
 Components are plain functions returning `html`. Conditionals, lists and nesting are plain
 expressions:
 
-<!-- deno-fmt-ignore-start -->
 ```ts
 import { attrs, html, join, scriptText, srcset, styleText, url } from "@marianmeres/safe-html";
 
@@ -81,7 +79,6 @@ html`<ul>${items.map((i) => html`<li>${i}</li>`)}</ul>`;     // arrays render it
 html`${loggedIn && html`<a href="/logout">Log out</a>`}`;    // false/null/undefined render nothing
 html`<img src="${url(dataUri, { schemes: ["data"] })}">`;    // allow a scheme for one value
 ```
-<!-- deno-fmt-ignore-end -->
 
 ## Examples
 
@@ -92,15 +89,15 @@ JavaScript disabled. Each renders hostile data on purpose, and each takes `--pri
 its HTML to stdout.
 
 ```sh
-deno run --allow-net example/01-hello.ts            # http://localhost:8801/
-deno run             example/02-blog.ts --print     # just the bytes
+pnpm install                                # the servers use demino's Node adapter
+node example/01-hello.ts                    # http://localhost:8801/
+node example/02-blog.ts --print             # just the bytes
 ```
 
 See [example/README.md](example/README.md) for the index.
 
 ## What is rejected
 
-<!-- deno-fmt-ignore-start -->
 ```ts
 html`<a href=${u}>`;                       // HtmlTemplateError: unquoted attribute value
 html`<button onclick="${js}">`;            // HtmlTemplateError: slot in event-handler attribute
@@ -117,7 +114,6 @@ html`<script>let n = ${n};</script>`;      // HtmlValueError: script takes jsonS
 html`<p title="${html`<b>x</b>`}">`;       // HtmlValueError: html fragment in an attribute value
 html`<p>${new Date()}</p>`;                // HtmlValueError (and a type error)
 ```
-<!-- deno-fmt-ignore-end -->
 
 Template errors depend only on the template, never on data, so rendering each template once in
 a test surfaces them all. Value errors depend on a value's _type_, never on string content:
@@ -231,12 +227,12 @@ Tests that pin markup bytes need adjusting for these; tests that compare parsed 
 ## Performance
 
 Analysis runs once per call site and is cached. A render is one pass of concatenation plus
-escaping. Steady state on an Apple M2 (Deno 2.9, `deno task bench`):
+escaping. Steady state on an Apple M5 (Node 26, `pnpm run bench`):
 
 | Benchmark                 | hand-written concatenation + manual escaping | safe-html | ratio |
 | ------------------------- | -------------------------------------------- | --------- | ----- |
-| 1 000-row table           | 141 µs                                       | 264 µs    | ~1.9× |
-| small page (31 templates) | 2.7 µs                                       | 5.5 µs    | ~2.0× |
+| 1 000-row table           | 83 µs                                        | 161 µs    | ~1.9× |
+| small page (31 templates) | 1.5 µs                                       | 3.6 µs    | ~2.4× |
 
 The safe-html side does more work: every URL is scheme-checked and every fragment is a
 branded value.

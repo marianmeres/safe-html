@@ -93,9 +93,9 @@ export function isTrusted<K extends TrustedKind>(v: unknown, kind?: K): v is Tru
 	return (
 		typeof v === "object" &&
 		v !== null &&
-		// deno-lint-ignore no-explicit-any
+		// biome-ignore lint/suspicious/noExplicitAny: probes an arbitrary object for the brand
 		(v as any)[BRAND] === true &&
-		// deno-lint-ignore no-explicit-any
+		// biome-ignore lint/suspicious/noExplicitAny: the value key of a branded object
 		typeof (v as any)[VALUE] === "string" &&
 		(kind === undefined || (v as Trusted).kind === kind)
 	);
@@ -103,13 +103,13 @@ export function isTrusted<K extends TrustedKind>(v: unknown, kind?: K): v is Tru
 
 /** The string of a value already known to be trusted. */
 export function trustedString(v: Trusted): string {
-	// deno-lint-ignore no-explicit-any
+	// biome-ignore lint/suspicious/noExplicitAny: a Symbol.for key the public type does not declare
 	return (v as any)[VALUE];
 }
 
 /** Whether trusted markup may be placed into SVG/MathML text. */
 export function isNeutral(v: Trusted): boolean {
-	// deno-lint-ignore no-explicit-any
+	// biome-ignore lint/suspicious/noExplicitAny: a Symbol.for key the public type does not declare
 	return (v as any)[NEUTRAL] === true;
 }
 
@@ -118,12 +118,12 @@ export function isNeutral(v: Trusted): boolean {
  * package that predates the flag read as `false` (refused there).
  */
 export function isNoscriptSafe(v: Trusted): boolean {
-	// deno-lint-ignore no-explicit-any
+	// biome-ignore lint/suspicious/noExplicitAny: a Symbol.for key the public type does not declare
 	return (v as any)[NOSCRIPT] === true;
 }
 
 /** Whether trusted markup may be placed into `<select>` text (older copies: `false`). */
 export function isSelectSafe(v: Trusted): boolean {
-	// deno-lint-ignore no-explicit-any
+	// biome-ignore lint/suspicious/noExplicitAny: a Symbol.for key the public type does not declare
 	return (v as any)[SELECT] === true;
 }

@@ -1,4 +1,3 @@
-// deno-fmt-ignore-file
 /**
  * 04 · SSR + progressive enhancement — safe-html on the server, `@marianmeres/vanilla`
  * in the browser.
@@ -29,12 +28,15 @@
  *      vanilla's `text:` binding (`textContent`) — the client-side counterpart of a text
  *      slot here. Neither side ever concatenates HTML.
  *
- *   deno run --allow-net --allow-read example/04-vanilla-enhance.ts
- *   deno run --allow-read            example/04-vanilla-enhance.ts --print
+ *   node example/04-vanilla-enhance.ts
+ *   node example/04-vanilla-enhance.ts --print
  *
  * The browser pulls vanilla from a CDN, so it needs network access.
  */
 
+import { readFile } from "node:fs/promises";
+import process from "node:process";
+import { serve } from "@marianmeres/demino/node";
 // In an app: import { attrs, html, jsonScript, styleText } from "@marianmeres/safe-html";
 import { attrs, html, jsonScript, type SafeHtml, styleText } from "../src/mod.ts";
 
@@ -199,9 +201,9 @@ const page = (todos: Todo[], filter: Filter): SafeHtml => {
 
 /* ──────────────────────────────────── the server ───────────────────────────────────── */
 
-if (Deno.args.includes("--print")) {
+if (process.argv.includes("--print")) {
 	console.log(String(page(TODOS, "all")));
-	Deno.exit(0);
+	process.exit(0);
 }
 
 const CLIENT = new URL("./04-vanilla-enhance.client.js", import.meta.url);
@@ -220,12 +222,7 @@ const seeOther = (to: string) => new Response(null, { status: 303, headers: { lo
 
 const find = (id: number) => TODOS.findIndex((t) => t.id === id);
 
-Deno.serve(
-	{
-		port: 8804,
-		onListen: ({ port }) =>
-			console.log(`04-vanilla-enhance  →  http://localhost:${port}/  (try it with JS disabled too)`),
-	},
+await serve(
 	async (req) => {
 		const url = new URL(req.url);
 		const path = url.pathname;
@@ -235,7 +232,7 @@ Deno.serve(
 		}
 
 		if (req.method === "GET" && path === "/client.js") {
-			return new Response(await Deno.readTextFile(CLIENT), {
+			return new Response(await readFile(CLIENT, "utf8"), {
 				headers: { "content-type": "text/javascript; charset=utf-8" },
 			});
 		}
@@ -261,7 +258,8 @@ Deno.serve(
 
 		// ── the same three operations for the enhanced client, as JSON ──────────────
 		if (path === "/api/todos" && req.method === "POST") {
-			const { text } = await req.json();
+			// (Node types a JSON body as unknown; Deno typed it any)
+			const { text } = (await req.json()) as { text?: unknown };
 			const todo: Todo = { id: nextId++, text: String(text ?? "").trim(), done: false };
 			if (!todo.text) return json({ error: "empty" }, 400);
 			TODOS.push(todo);
@@ -272,7 +270,7 @@ Deno.serve(
 			const i = find(Number(path.slice("/api/todos/".length)));
 			if (i < 0) return json({ error: "not found" }, 404);
 			if (req.method === "PATCH") {
-				TODOS[i].done = Boolean((await req.json()).done);
+				TODOS[i].done = Boolean(((await req.json()) as { done?: unknown }).done);
 				return json(TODOS[i]);
 			}
 			if (req.method === "DELETE") {
@@ -282,5 +280,11 @@ Deno.serve(
 		}
 
 		return new Response("Not found", { status: 404 });
+	},
+	{
+		port: 8804,
+		webSockets: false,
+		onListen: ({ port }) =>
+			console.log(`04-vanilla-enhance  →  http://localhost:${port}/  (try it with JS disabled too)`),
 	},
 );

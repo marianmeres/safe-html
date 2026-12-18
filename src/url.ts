@@ -25,11 +25,11 @@ export interface UrlPolicy {
 const SCHEME_NAME = /^[a-z][a-z0-9+.-]*$/;
 
 /** Leading C0 controls and space, which the URL parser strips. */
-// deno-lint-ignore no-control-regex
+// biome-ignore lint/suspicious/noControlCharactersInRegex: C0 controls are what it matches
 export const LEADING_C0_SPACE = /^[\x00-\x20]+/;
 
 /** Only C0 controls and space (stripped by the URL parser at either end). */
-// deno-lint-ignore no-control-regex
+// biome-ignore lint/suspicious/noControlCharactersInRegex: C0 controls are what it matches
 export const ONLY_C0_SPACE = /^[\x00-\x20]*$/;
 
 /** Normalizes and validates a scheme list. Throws `TypeError` on a malformed entry (config). */

@@ -1,0 +1,24 @@
+{
+  "name": "@marianmeres/safe-html",
+  "exports": "./src/mod.ts",
+  "compilerOptions": {
+    "lib": ["deno.window"]
+  },
+  "imports": {
+    "parse5": "npm:parse5@^8.1.1"
+  },
+  "publish": {
+    "include": [
+      "src/**/*.ts",
+      "docs/**/*.md",
+      "mcp-include.txt",
+      "README.md",
+      "API.md",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "LICENSE",
+      ".editorconfig",
+      ".env.example"
+    ]
+  }
+}

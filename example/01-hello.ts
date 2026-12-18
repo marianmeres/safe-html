@@ -1,4 +1,3 @@
-// deno-fmt-ignore-file
 /**
  * 01 · Hello — the whole round trip in one file.
  *
@@ -9,10 +8,15 @@
  * Nothing is sanitised and nothing is stripped — the value survives intact, it just
  * cannot change the structure of the document.
  *
- *   deno run --allow-net example/01-hello.ts
- *   deno run             example/01-hello.ts --print   # print the HTML, don't serve
+ *   node example/01-hello.ts
+ *   node example/01-hello.ts --print   # print the HTML, don't serve
  */
 
+import process from "node:process";
+// The examples serve through demino's Node adapter: a `Request` in, a `Response` out, as
+// with any web-standard server. (`webSockets: false` below: there are none here, so
+// demino's optional `ws` peer is not needed.)
+import { serve } from "@marianmeres/demino/node";
 // In an app this is: import { html } from "@marianmeres/safe-html";
 import { html } from "../src/mod.ts";
 
@@ -59,22 +63,23 @@ const page = (q: string) => html`<!doctype html>
 </html>`;
 
 // `String(…)` (or `.toString()`) turns the trusted value into the document.
-if (Deno.args.includes("--print")) {
+if (process.argv.includes("--print")) {
 	console.log(String(page(PAYLOAD)));
-	Deno.exit(0);
+	process.exit(0);
 }
 
-Deno.serve(
-	{
-		port: 8801,
-		onListen: ({ port }) =>
-			console.log(`01-hello  →  http://localhost:${port}/?q=${encodeURIComponent(PAYLOAD)}`),
-	},
+await serve(
 	(req) => {
 		const q = new URL(req.url).searchParams.get("q") ?? "world";
 		return new Response(String(page(q)), {
 			// safe-html escapes for HTML, not for a guessed encoding: always say utf-8.
 			headers: { "content-type": "text/html; charset=utf-8" },
 		});
+	},
+	{
+		port: 8801,
+		webSockets: false,
+		onListen: ({ port }) =>
+			console.log(`01-hello  →  http://localhost:${port}/?q=${encodeURIComponent(PAYLOAD)}`),
 	},
 );

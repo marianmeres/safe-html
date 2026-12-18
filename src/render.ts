@@ -133,7 +133,7 @@ function refuse(v: unknown, slot: SlotInfo, index: number | undefined): never {
 	const ctx = slot.context;
 	const received = describe(v);
 	let msg: string;
-	// deno-lint-ignore no-explicit-any
+	// biome-ignore lint/suspicious/noExplicitAny: probes an arbitrary value for a then() method
 	if (typeof (v as any)?.then === "function") {
 		msg = "async values are not supported: await before rendering";
 	} else if (isTrusted(v)) {

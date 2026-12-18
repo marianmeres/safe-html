@@ -1,4 +1,3 @@
-// deno-fmt-ignore-file
 /**
  * 02 · Blog — composition, and a tour of the helpers.
  *
@@ -13,10 +12,12 @@
  * carry payloads. Read the rendered source (View Source, or --print) and note that
  * the page's structure is identical to the benign posts'.
  *
- *   deno run --allow-net example/02-blog.ts
- *   deno run             example/02-blog.ts --print   # print the index HTML, don't serve
+ *   node example/02-blog.ts
+ *   node example/02-blog.ts --print   # print the index HTML, don't serve
  */
 
+import process from "node:process";
+import { serve } from "@marianmeres/demino/node";
 // In an app: import { attrs, html, join, jsonScript, srcset, styleText } from "@marianmeres/safe-html";
 import { attrs, html, join, jsonScript, type SafeHtml, srcset, styleText } from "../src/mod.ts";
 
@@ -180,9 +181,9 @@ const NotFoundPage = (slug: string) => Layout(
 	<p class="meta"><a href="/">← all posts</a></p>`,
 );
 
-if (Deno.args.includes("--print")) {
+if (process.argv.includes("--print")) {
 	console.log(String(IndexPage()));
-	Deno.exit(0);
+	process.exit(0);
 }
 
 const respond = (body: SafeHtml, status = 200) =>
@@ -191,8 +192,7 @@ const respond = (body: SafeHtml, status = 200) =>
 		headers: { "content-type": "text/html; charset=utf-8" },
 	});
 
-Deno.serve(
-	{ port: 8802, onListen: ({ port }) => console.log(`02-blog  →  http://localhost:${port}/`) },
+await serve(
 	(req) => {
 		const { pathname } = new URL(req.url);
 		if (pathname === "/") return respond(IndexPage());
@@ -200,5 +200,10 @@ Deno.serve(
 		const slug = pathname.startsWith("/post/") ? decodeURIComponent(pathname.slice(6)) : "";
 		const post = POSTS.find((p) => p.slug === slug);
 		return post ? respond(PostPage(post)) : respond(NotFoundPage(slug), 404);
+	},
+	{
+		port: 8802,
+		webSockets: false,
+		onListen: ({ port }) => console.log(`02-blog  →  http://localhost:${port}/`),
 	},
 );

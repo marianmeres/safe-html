@@ -1,4 +1,3 @@
-// deno-fmt-ignore-file
 /**
  * 03 · URL policy — what happens to a URL that came from outside.
  *
@@ -11,10 +10,12 @@
  * (watch the terminal while the page renders). It then renders a table of sample URLs
  * next to what the policy made of each one, and adds your own via `?u=`.
  *
- *   deno run --allow-net example/03-url-policy.ts
- *   deno run             example/03-url-policy.ts --print
+ *   node example/03-url-policy.ts
+ *   node example/03-url-policy.ts --print
  */
 
+import process from "node:process";
+import { serve } from "@marianmeres/demino/node";
 // In an app: import { createHtml, DEFAULT_URL_SCHEMES, ... } from "@marianmeres/safe-html";
 import { createHtml, DEFAULT_URL_SCHEMES, join, type SafeHtml, styleText } from "../src/mod.ts";
 
@@ -146,18 +147,22 @@ function showTemplateErrors() {
 
 showTemplateErrors();
 
-if (Deno.args.includes("--print")) {
+if (process.argv.includes("--print")) {
 	console.log(String(page("javascript:alert(1)")));
-	Deno.exit(0);
+	process.exit(0);
 }
 
-Deno.serve(
-	{ port: 8803, onListen: ({ port }) => console.log(`03-url-policy  →  http://localhost:${port}/`) },
+await serve(
 	(req) => {
 		const own = new URL(req.url).searchParams.get("u") ?? "";
 		console.log(`\n${req.method} ${new URL(req.url).pathname} — rendering`);
 		return new Response(String(page(own)), {
 			headers: { "content-type": "text/html; charset=utf-8" },
 		});
+	},
+	{
+		port: 8803,
+		webSockets: false,
+		onListen: ({ port }) => console.log(`03-url-policy  →  http://localhost:${port}/`),
 	},
 );

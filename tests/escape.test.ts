@@ -23,6 +23,6 @@ test("escapeHtml: edges and unicode", () => {
 });
 
 test("escapeHtml: non-strings are stringified (JS callers)", () => {
-	// deno-lint-ignore no-explicit-any
+	// biome-ignore lint/suspicious/noExplicitAny: a JS caller passing a non-string
 	assert.deepStrictEqual(escapeHtml(1 as any), "1");
 });

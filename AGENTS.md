@@ -4,10 +4,17 @@
 
 - **What**: `html` tagged template with contextual escaping + helpers (`attrs`, `url`,
   `srcset`, `jsonScript`, `scriptText`, `styleText`, `join`, `unsafeRaw`, `createHtml`).
-- **Stack**: TypeScript, Deno (primary), npm via `@marianmeres/npmbuild`. Zero runtime deps.
-- **Test**: `deno task test` | **Types**: `deno task check` | **Bench**: `deno task bench` |
-  **npm build**: `deno task npm:build`
-- **Dev-only dep**: `npm:parse5` (tests only; parses rendered output as a browser would).
+- **Stack**: TypeScript (erasable-only), Node LTS (`.node-version`), pnpm, `node:test`, Biome.
+  Zero runtime deps.
+- **Registries**: npm (built `dist/`, from `package.json`, the manifest of record and the
+  version) and JSR (the `.ts` source, from `jsr.json`). JSR stays while a Deno consumer exists.
+- **Gate**: `pnpm run ci` (typecheck + lint + test) | **Test**: `pnpm test` (Node) and
+  `pnpm run test:deno` | **Types**: `pnpm run typecheck` | **Bench**: `pnpm run bench` |
+  **Format**: `pnpm run format` | **npm build**: `pnpm run build` | **Release**: `pnpm run rp`
+  / `rpm` (ci, bump, tag, npm + JSR publish, push)
+- **Dev-only deps**: `parse5` (tests: parses rendered output as a browser would), `mitata`
+  (bench), `@marianmeres/demino` (the example servers' Node adapter), `typescript`,
+  `@types/node`, `@biomejs/biome`.
 - **Status**: `0.x`; stay there until a real page has been ported onto it.
 
 ## Project Structure
@@ -25,11 +32,18 @@ src/helpers.ts   policy-free helpers: jsonScript, scriptText, styleText, unsafeR
 src/kit.ts       createHtml (html, attrs, url, srcset bound to a policy) + default kit
 tests/           golden scanner tests, render table, helpers, SVG/MathML, <noscript>, <select>,
                  parse5
-                 invariance (parsed with scripting enabled and disabled)
-bench/           deno bench vs hand-written concatenation
-example/         runnable SSR servers (01 hello, 02 blog, 03 URL policy,
+                 invariance (parsed with scripting enabled and disabled); node:test
+bench/           mitata bench vs hand-written concatenation
+example/         runnable SSR servers on Node (01 hello, 02 blog, 03 URL policy,
                  04 SSR + @marianmeres/vanilla `enhance`); each takes --print
 docs/design.md   normative rules (read before changing scanner or render behavior)
+dist/            `pnpm run build` output (tsc); gitignored; what npm publishes
+package.json     npm manifest of record (version, scripts, devDeps)
+jsr.json         JSR config: export, Deno lib, parse5 mapping for test:deno, publish set
+tsconfig.json    type gate over src, tests, bench, example (noEmit)
+tsconfig.build.json  src -> dist (ESM + .d.ts)
+biome.json       format + lint
+.github/workflows/ci.yml  Node only: `pnpm run ci`
 ```
 
 ## Critical Conventions
@@ -49,10 +63,10 @@ docs/design.md   normative rules (read before changing scanner or render behavio
    hot and relies on monomorphic property access.
 7. **No `Object.freeze` on trusted values** (costs more than a small render); immutability
    comes from private fields.
-8. **`deno fmt` rewrites the contents of `html`-tagged templates.** Every file whose `html`
-   templates must stay byte-exact (all tests, bench, example, API.md) starts with
-   `// deno-fmt-ignore-file` (`<!-- deno-fmt-ignore-file -->` in Markdown). Keep it when
-   adding such files.
+8. **No formatter may touch the contents of `html` templates** (tests assert them byte for
+   byte, the examples serve them). Biome leaves template literals alone: its embedded-snippet
+   formatting covers CSS and GraphQL only and is off here. Keep it off, and don't run
+   `deno fmt` over the repo: it rewrites `html`-tagged templates.
 9. **No `console.*`** in `src/` (visibility goes through `onBlockedUrl`).
 10. **U+2028 / U+2029 in source**: always write them as `\u` escapes. Some tools turn escapes
     into the literal characters, which are line terminators and break regex literals.
@@ -93,9 +107,10 @@ Edit `renderValue` / `renderTrusted` in `src/render.ts`, the table test in
 ## Before Making Changes
 
 - [ ] Read docs/design.md for the rule you touch
-- [ ] `deno task test` (includes parse5 invariance and round-trips) and `deno task check`
-- [ ] `deno lint` and `deno fmt --check`
-- [ ] `deno task bench` if touching `render.ts`, `kit.ts`, `trusted.ts`, `escape.ts`, `url.ts`
+- [ ] `pnpm run ci`: typecheck, Biome (`pnpm run format` first), and the suite on Node
+      (includes parse5 invariance and round-trips)
+- [ ] `pnpm run test:deno` too before a release (JSR ships the `.ts` source to Deno)
+- [ ] `pnpm run bench` if touching `render.ts`, `kit.ts`, `trusted.ts`, `escape.ts`, `url.ts`
 - [ ] Update README / API.md / docs/design.md for user-visible behavior
 
 ## Documentation Index

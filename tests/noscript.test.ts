@@ -1,5 +1,3 @@
-// deno-fmt-ignore-file
-// (deno fmt rewrites the contents of html`…` templates; these tests assert on them byte for byte)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { attrs, html, join, jsonScript, scriptText, styleText, unsafeRaw } from "../src/mod.ts";

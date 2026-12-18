@@ -1,5 +1,3 @@
-// deno-fmt-ignore-file
-// (deno fmt rewrites the contents of html`…` templates; these tests assert on them byte for byte)
 /**
  * The core property: given templates that pass analysis and no unsafeRaw(), no string value
  * changes the document's structure. Checked against parse5, a spec-compliant HTML parser.

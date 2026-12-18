@@ -64,9 +64,9 @@ export function describe(v: unknown): string {
 	if (v === null) return "null";
 	const t = typeof v;
 	if (t !== "object") return t;
-	// deno-lint-ignore no-explicit-any
+	// biome-ignore lint/suspicious/noExplicitAny: probes an arbitrary value for the brand
 	const kind = (v as any)?.[Symbol.for("@marianmeres/safe-html/brand")] === true
-		// deno-lint-ignore no-explicit-any
+		// biome-ignore lint/suspicious/noExplicitAny: reads the kind of a value that carries the brand
 		? (v as any).kind
 		: undefined;
 	if (typeof kind === "string") return `Trusted<${kind}>`;
