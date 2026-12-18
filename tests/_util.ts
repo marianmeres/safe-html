@@ -1,4 +1,4 @@
-import { assertThrows } from "@std/assert";
+import assert from "node:assert/strict";
 import { HtmlTemplateError, HtmlValueError } from "../src/mod.ts";
 import { analyze } from "../src/scanner.ts";
 
@@ -7,14 +7,39 @@ export function contexts(strings: TemplateStringsArray, ..._: unknown[]): string
 	return analyze(strings).slots.map((s) => s.context);
 }
 
+/**
+ * Asserts that `fn` throws an instance of `cls` whose message includes `msg`, and returns
+ * the error. (`node:assert`'s `throws` returns nothing, and its third argument is the
+ * failure message, not a check on the error's.)
+ */
+export function throwsOf<E extends Error>(
+	fn: () => unknown,
+	cls: abstract new (...args: never[]) => E,
+	msg?: string,
+): E {
+	try {
+		fn();
+	} catch (e) {
+		assert.ok(e instanceof cls, `expected ${cls.name}, got ${String(e)}`);
+		if (msg !== undefined) {
+			assert.ok(
+				e.message.includes(msg),
+				`expected the message to include ${JSON.stringify(msg)}: ${JSON.stringify(e.message)}`,
+			);
+		}
+		return e;
+	}
+	assert.fail(`expected ${cls.name} to be thrown`);
+}
+
 /** Asserts a template error whose message includes `msg`. */
 export function templateErr(fn: () => unknown, msg?: string): HtmlTemplateError {
-	return assertThrows(fn, HtmlTemplateError, msg);
+	return throwsOf(fn, HtmlTemplateError, msg);
 }
 
 /** Asserts a value error whose message includes `msg`. */
 export function valueErr(fn: () => unknown, msg?: string): HtmlValueError {
-	return assertThrows(fn, HtmlValueError, msg);
+	return throwsOf(fn, HtmlValueError, msg);
 }
 
 /** Deterministic PRNG (mulberry32). */

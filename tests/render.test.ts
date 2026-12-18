@@ -1,6 +1,7 @@
 // deno-fmt-ignore-file
 // (deno fmt rewrites the contents of html`…` templates; these tests assert on them byte for byte)
-import { assertEquals } from "@std/assert";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 import {
 	attrs,
 	html,
@@ -34,11 +35,11 @@ function row(value: Renderable, expected: Partial<Record<Ctx, string>>) {
 	for (const ctx of ALL) {
 		const want = expected[ctx] ?? X;
 		if (want === X) valueErr(() => at[ctx](value));
-		else assertEquals(at[ctx](value), want, `${ctx}`);
+		else assert.deepStrictEqual(at[ctx](value), want, `${ctx}`);
 	}
 }
 
-Deno.test("string", () => {
+test("string", () => {
 	row(`<a href="x">'&`, {
 		text: "&lt;a href=&quot;x&quot;&gt;&#39;&amp;",
 		rcdata: "&lt;a href=&quot;x&quot;&gt;&#39;&amp;",
@@ -53,18 +54,18 @@ Deno.test("string", () => {
 	});
 });
 
-Deno.test("number and bigint", () => {
+test("number and bigint", () => {
 	for (const [v, s] of [[42, "42"], [-0, "0"], [1.5, "1.5"], [NaN, "NaN"], [10n, "10"]] as const) {
 		row(v, { text: s, rcdata: s, "attr-value": s, url: s });
 	}
 });
 
-Deno.test("null, undefined, false, true render nothing everywhere", () => {
+test("null, undefined, false, true render nothing everywhere", () => {
 	const empty = Object.fromEntries(ALL.map((c) => [c, ""]));
 	for (const v of [null, undefined, false, true]) row(v, empty);
 });
 
-Deno.test("arrays: text, rcdata and attr-list only", () => {
+test("arrays: text, rcdata and attr-list only", () => {
 	row(["a", 1, null, ["<b>"]], { text: "a1&lt;b&gt;", rcdata: "a1&lt;b&gt;" });
 	row([html`<i>x</i>`, "y"], { text: "<i>x</i>y" });
 	row([attrs({ a: 1 }), attrs({ b: true })], { "attr-list": ' a="1" b' });
@@ -73,13 +74,13 @@ Deno.test("arrays: text, rcdata and attr-list only", () => {
 	row([, "a"] as Renderable[], { text: "a", rcdata: "a" });
 });
 
-Deno.test("cyclic arrays fail on structure, not content", () => {
+test("cyclic arrays fail on structure, not content", () => {
 	const a: Renderable[] = [];
 	a.push(a);
 	valueErr(() => html`<p>${a}</p>`, "nested too deeply");
 });
 
-Deno.test("trusted kinds", () => {
+test("trusted kinds", () => {
 	row(html`<b>x</b>`, { text: "<b>x</b>" });
 	row(attrs({ id: "a" }), { "attr-list": ' id="a"' });
 	row(url("/a&b"), { text: "/a&amp;b", rcdata: "/a&amp;b", "attr-value": "/a&amp;b", url: "/a&amp;b" });
@@ -94,7 +95,7 @@ Deno.test("trusted kinds", () => {
 	row(u, Object.fromEntries(ALL.map((c) => [c, "<!RAW>"])));
 });
 
-Deno.test("objects, functions, symbols, dates, promises are refused everywhere", () => {
+test("objects, functions, symbols, dates, promises are refused everywhere", () => {
 	const bad: unknown[] = [
 		{},
 		{ kind: "html", toString: () => "<x>", toJSON: () => "" },
@@ -110,38 +111,38 @@ Deno.test("objects, functions, symbols, dates, promises are refused everywhere",
 	valueErr(() => html`<p>${Promise.resolve(1) as unknown as string}</p>`, "await");
 	valueErr(() => html`<p>${{ then() {} } as unknown as string}</p>`, "await");
 	const e = valueErr(() => html`<p>${new Date(0) as unknown as string}</p>`);
-	assertEquals(e.received, "Date");
-	assertEquals(e.context, "text");
-	assertEquals(e.slot, 0);
+	assert.deepStrictEqual(e.received, "Date");
+	assert.deepStrictEqual(e.context, "text");
+	assert.deepStrictEqual(e.slot, 0);
 });
 
-Deno.test("errors carry slot, context and kind, never the value", () => {
+test("errors carry slot, context and kind, never the value", () => {
 	const secret = "SECRET-VALUE";
 	const e = valueErr(() => html`<p>${"a"}</p><script>${secret}</script>`);
-	assertEquals(e.slot, 1);
-	assertEquals(e.context, "script");
-	assertEquals(e.received, "string");
-	assertEquals(e.message.includes(secret), false);
-	assertEquals(e.message.includes("jsonScript"), true);
+	assert.deepStrictEqual(e.slot, 1);
+	assert.deepStrictEqual(e.context, "script");
+	assert.deepStrictEqual(e.received, "string");
+	assert.deepStrictEqual(e.message.includes(secret), false);
+	assert.deepStrictEqual(e.message.includes("jsonScript"), true);
 	const k = valueErr(() => html`<p title="${html`<b>${secret}</b>`}">`);
-	assertEquals(k.received, "Trusted<html>");
-	assertEquals(k.message.includes(secret), false);
+	assert.deepStrictEqual(k.received, "Trusted<html>");
+	assert.deepStrictEqual(k.message.includes(secret), false);
 });
 
-Deno.test("booleans as in JSX; numbers render (the 0 trap)", () => {
+test("booleans as in JSX; numbers render (the 0 trap)", () => {
 	const items: string[] = [];
-	assertEquals(String(html`<p>${items.length > 0 && html`<b>n</b>`}</p>`), "<p></p>");
-	assertEquals(String(html`<p>${items.length && html`<b>n</b>`}</p>`), "<p>0</p>");
+	assert.deepStrictEqual(String(html`<p>${items.length > 0 && html`<b>n</b>`}</p>`), "<p></p>");
+	assert.deepStrictEqual(String(html`<p>${items.length && html`<b>n</b>`}</p>`), "<p>0</p>");
 });
 
-Deno.test("nesting keeps fragments verbatim and whitespace exact", () => {
+test("nesting keeps fragments verbatim and whitespace exact", () => {
 	const li = (s: string) => html`<li>${s}</li>`;
 	const out = html`<ul>
 	${["a<", "b"].map(li)}
 </ul>`;
-	assertEquals(String(out), "<ul>\n\t<li>a&lt;</li><li>b</li>\n</ul>");
-	assertEquals(JSON.stringify({ out }), JSON.stringify({ out: String(out) }));
+	assert.deepStrictEqual(String(out), "<ul>\n\t<li>a&lt;</li><li>b</li>\n</ul>");
+	assert.deepStrictEqual(JSON.stringify({ out }), JSON.stringify({ out: String(out) }));
 	// an untagged template makes a plain string: double-escaped, never injected
 	const frag = html`<b>x</b>`;
-	assertEquals(String(html`<p>${`<i>${frag}</i>`}</p>`), "<p>&lt;i&gt;&lt;b&gt;x&lt;/b&gt;&lt;/i&gt;</p>");
+	assert.deepStrictEqual(String(html`<p>${`<i>${frag}</i>`}</p>`), "<p>&lt;i&gt;&lt;b&gt;x&lt;/b&gt;&lt;/i&gt;</p>");
 });

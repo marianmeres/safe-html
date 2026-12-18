@@ -4,7 +4,8 @@
  * The core property: given templates that pass analysis and no unsafeRaw(), no string value
  * changes the document's structure. Checked against parse5, a spec-compliant HTML parser.
  */
-import { assert, assertEquals, assertThrows } from "@std/assert";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 import { parse, parseFragment } from "parse5";
 import {
 	attrs,
@@ -222,24 +223,24 @@ function check(t: Tpl, s: string, inner?: [Renderable, Renderable]) {
 		const ref = tree(t, refOut, scripting);
 		const adv = tree(t, advOut, scripting);
 		const label = `${t.name} with ${JSON.stringify(s)} (scripting ${scripting ? "on" : "off"})`;
-		assertEquals(shape(adv), shape(ref), label);
-		assertEquals(violations(adv), [], label);
+		assert.deepStrictEqual(shape(adv), shape(ref), label);
+		assert.deepStrictEqual(violations(adv), [], label);
 	}
 }
 
 const rnd = prng(0x5afe);
 const FUZZ = Array.from({ length: 150 }, () => adversarial(rnd));
 
-Deno.test("invariance: every corpus template, fixed vectors and fuzz", () => {
+test("invariance: every corpus template, fixed vectors and fuzz", () => {
 	for (const t of CORPUS) {
 		for (const scripting of SCRIPTING) {
-			assertEquals(violations(tree(t, t.render("x"), scripting)), [], t.name);
+			assert.deepStrictEqual(violations(tree(t, t.render("x"), scripting)), [], t.name);
 		}
 		for (const s of [...VECTORS, ...FUZZ]) check(t, s);
 	}
 });
 
-Deno.test("neutrality: fragments nested into every other template's text slot", () => {
+test("neutrality: fragments nested into every other template's text slot", () => {
 	const sample = [...VECTORS.slice(0, 22), ...FUZZ.slice(0, 20)];
 	let nested = 0;
 	let refused = 0;
@@ -251,13 +252,13 @@ Deno.test("neutrality: fragments nested into every other template's text slot", 
 				outer.render("x", inner.render("x"));
 			} catch (e) {
 				// refused because of the fragment's markup, never because of data
-				assert(e instanceof HtmlValueError, `${outer.name} ← ${inner.name}`);
+				assert.ok(e instanceof HtmlValueError, `${outer.name} ← ${inner.name}`);
 				ok = false;
 				refused++;
 			}
 			for (const s of sample) {
 				if (!ok) {
-					assertThrows(() => outer.render(s, inner.render(s)), HtmlValueError);
+					assert.throws(() => outer.render(s, inner.render(s)), HtmlValueError);
 					continue;
 				}
 				check(outer, s, [inner.render("x"), inner.render(s)]);
@@ -265,7 +266,7 @@ Deno.test("neutrality: fragments nested into every other template's text slot", 
 			}
 		}
 	}
-	assert(nested > 0 && refused > 0);
+	assert.ok(nested > 0 && refused > 0);
 });
 
 // ---- round-trips: the parsed content is exactly the value ------------------------------
@@ -275,49 +276,49 @@ const nulToFffd = (s: string) => s.replace(/\0/g, "\uFFFD");
 
 function only(f: PNode, tag: string): PNode {
 	const el = [...elements(f)].find((e) => e.tagName === tag);
-	assert(el, tag);
+	assert.ok(el, tag);
 	return el;
 }
 const textOf = (el: PNode) => (el.childNodes ?? []).map((n) => n.value ?? "").join("");
 
-Deno.test("round-trip: text, attribute value, RCDATA, raw text", () => {
+test("round-trip: text, attribute value, RCDATA, raw text", () => {
 	for (const s of [...VECTORS, ...FUZZ]) {
 		const label = JSON.stringify(s);
 		const f = parseFragment(
 			String(html`<p title="${s}">${s}</p><textarea>a${s}</textarea><title>${s}</title>`),
 		) as unknown as PNode;
 		// NUL in body text is dropped by the parser; elsewhere it becomes U+FFFD
-		assertEquals(textOf(only(f, "p")), lf(s).replace(/\0/g, ""), label);
-		assertEquals(only(f, "p").attrs?.[0].value, nulToFffd(lf(s)), label);
-		assertEquals(textOf(only(f, "textarea")), "a" + nulToFffd(lf(s)), label);
-		assertEquals(textOf(only(f, "title")), nulToFffd(lf(s)), label);
+		assert.deepStrictEqual(textOf(only(f, "p")), lf(s).replace(/\0/g, ""), label);
+		assert.deepStrictEqual(only(f, "p").attrs?.[0].value, nulToFffd(lf(s)), label);
+		assert.deepStrictEqual(textOf(only(f, "textarea")), "a" + nulToFffd(lf(s)), label);
+		assert.deepStrictEqual(textOf(only(f, "title")), nulToFffd(lf(s)), label);
 
 		const j = parseFragment(
 			String(html`<script type="application/json">${jsonScript({ s })}</script>`),
 		) as unknown as PNode;
-		assertEquals(JSON.parse(textOf(only(j, "script"))), { s }, label);
+		assert.deepStrictEqual(JSON.parse(textOf(only(j, "script"))), { s }, label);
 
 		const js = String(scriptText(s));
 		const k = parseFragment(
 			String(html`<script>${scriptText(s)}</script><script>x ${scriptText(s)}/script>--></script>`),
 		) as unknown as PNode;
 		const scripts = [...elements(k)].filter((e) => e.tagName === "script");
-		assertEquals(scripts.length, 2, label);
-		assertEquals(textOf(scripts[0]), nulToFffd(lf(js)), label);
-		assertEquals(textOf(scripts[1]), nulToFffd(lf(`x ${js}/script>-->`)), label);
+		assert.deepStrictEqual(scripts.length, 2, label);
+		assert.deepStrictEqual(textOf(scripts[0]), nulToFffd(lf(js)), label);
+		assert.deepStrictEqual(textOf(scripts[1]), nulToFffd(lf(`x ${js}/script>-->`)), label);
 
 		const css = String(styleText(s));
 		const st = parseFragment(
 			String(html`<style>${styleText(s)}</style><style>${styleText(s)}/style></style>`),
 		) as unknown as PNode;
 		const styles = [...elements(st)].filter((e) => e.tagName === "style");
-		assertEquals(styles.length, 2, label);
-		assertEquals(textOf(styles[0]), nulToFffd(lf(css)), label);
-		assertEquals(textOf(styles[1]), nulToFffd(lf(css + "/style>")), label);
+		assert.deepStrictEqual(styles.length, 2, label);
+		assert.deepStrictEqual(textOf(styles[0]), nulToFffd(lf(css)), label);
+		assert.deepStrictEqual(textOf(styles[1]), nulToFffd(lf(css + "/style>")), label);
 	}
 });
 
-Deno.test("round-trip: jsonScript over random JSON values", () => {
+test("round-trip: jsonScript over random JSON values", () => {
 	const r = prng(42);
 	const val = (d: number): unknown => {
 		const k = Math.floor(r() * (d > 3 ? 4 : 6));
@@ -335,12 +336,12 @@ Deno.test("round-trip: jsonScript over random JSON values", () => {
 		const f = parseFragment(
 			String(html`<script type="application/ld+json">${jsonScript(v)}</script><p>${"after"}</p>`),
 		) as unknown as PNode;
-		assertEquals(JSON.parse(textOf(only(f, "script"))), JSON.parse(JSON.stringify(v)));
-		assertEquals(textOf(only(f, "p")), "after");
+		assert.deepStrictEqual(JSON.parse(textOf(only(f, "script"))), JSON.parse(JSON.stringify(v)));
+		assert.deepStrictEqual(textOf(only(f, "p")), "after");
 	}
 });
 
-Deno.test("negative controls: the checker does detect breakouts", () => {
+test("negative controls: the checker does detect breakouts", () => {
 	const t = (render: (s: string) => SafeHtml): Tpl => ({ name: "control", render });
 	const bad = "<img src=x onerror=alert(1)>";
 	const differs = (tpl: Tpl, s: string) => {
@@ -349,30 +350,30 @@ Deno.test("negative controls: the checker does detect breakouts", () => {
 		return shape(adv) !== shape(ref) || violations(adv).length > 0;
 	};
 	// unsafeRaw is unchecked, so these must be caught by the checker
-	assert(differs(t((s) => html`<p>${unsafeRaw(s)}</p>`), bad));
-	assert(differs(t((s) => html`<a href="${unsafeRaw(s)}">x</a>`), "javascript:alert(1)"));
-	assert(differs(t((s) => html`<script>${unsafeRaw(s)}</script>`), `</script>${bad}`));
-	assert(differs(t((s) => html`<p title="${unsafeRaw(s)}">`), `" onmouseover="x`));
+	assert.ok(differs(t((s) => html`<p>${unsafeRaw(s)}</p>`), bad));
+	assert.ok(differs(t((s) => html`<a href="${unsafeRaw(s)}">x</a>`), "javascript:alert(1)"));
+	assert.ok(differs(t((s) => html`<script>${unsafeRaw(s)}</script>`), `</script>${bad}`));
+	assert.ok(differs(t((s) => html`<p title="${unsafeRaw(s)}">`), `" onmouseover="x`));
 	// why SVG needs its own rules: <style> inside <svg> is not raw text...
-	assert(violations(parseFragment(`<svg><style>${bad}</style></svg>`) as unknown as PNode).length > 0);
-	assert(violations(parseFragment(`<style>${bad}</style>`) as unknown as PNode).length === 0);
+	assert.ok(violations(parseFragment(`<svg><style>${bad}</style></svg>`) as unknown as PNode).length > 0);
+	assert.ok(violations(parseFragment(`<style>${bad}</style>`) as unknown as PNode).length === 0);
 	// ...and <title> inside <svg> is not RCDATA
 	const svgTitle = parseFragment(`<svg><title><a href="javascript:x">x</a></title></svg>`);
-	assert(violations(svgTitle as unknown as PNode).length > 0);
+	assert.ok(violations(svgTitle as unknown as PNode).length > 0);
 	// why <noscript> must be checked in both readings, and why script slots are refused there:
 	// with scripting enabled the first </noscript ends it, even inside a script string
 	const ns = `<noscript><script>'</noscript>${bad}'</script></noscript>`;
-	assert(violations(parseFragment(ns) as unknown as PNode).length > 0);
-	assert(violations(parseFragment(ns, { scriptingEnabled: false }) as unknown as PNode).length === 0);
-	assert(differs(t((s) => html`<noscript>${unsafeRaw(s)}</noscript>`), `</noscript>${bad}`));
+	assert.ok(violations(parseFragment(ns) as unknown as PNode).length > 0);
+	assert.ok(violations(parseFragment(ns, { scriptingEnabled: false }) as unknown as PNode).length === 0);
+	assert.ok(differs(t((s) => html`<noscript>${unsafeRaw(s)}</noscript>`), `</noscript>${bad}`));
 	// why <select> needs its own rules: older parsers ignore <title>/<style> there, so their
 	// content is markup, and <script> inside it runs
 	for (const tag of ["title", "style"]) {
 		const sel = parseFragment(`<select><${tag}><script>alert(1)</script></${tag}></select>`);
-		assert(shape(sel as unknown as PNode).includes("script"), tag);
+		assert.ok(shape(sel as unknown as PNode).includes("script"), tag);
 	}
 	// ...and with scripting disabled its content is markup
 	const nsOff = (s: string) => ({ name: "control", render: () => html`<noscript>${unsafeRaw(s)}</noscript>` });
 	const off = (tpl: Tpl) => shape(tree(tpl, tpl.render(""), false));
-	assert(off(nsOff(bad)) !== off(nsOff("x")));
+	assert.ok(off(nsOff(bad)) !== off(nsOff("x")));
 });

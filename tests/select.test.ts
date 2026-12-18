@@ -1,28 +1,29 @@
 // deno-fmt-ignore-file
 // (deno fmt rewrites the contents of html`…` templates; these tests assert on them byte for byte)
-import { assertEquals } from "@std/assert";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 import { attrs, html, join, jsonScript, styleText, unsafeRaw } from "../src/mod.ts";
 import { analyze } from "../src/scanner.ts";
 import { contexts as c, templateErr, tpl, valueErr } from "./_util.ts";
 
 const x = "x";
 
-Deno.test("select: options, attributes and text work as outside", () => {
-	assertEquals(
+test("select: options, attributes and text work as outside", () => {
+	assert.deepStrictEqual(
 		c`<select name="${x}" ${x}><option value="${x}" ${x}>${x}</option><optgroup label="${x}"></optgroup></select>`,
 		["attr-value", "attr-list", "attr-value", "attr-list", "text", "attr-value"],
 	);
 	// <script> and <textarea> parse the same inside <select> in every parser
-	assertEquals(c`<select><script>${x}</script><textarea>${x}</textarea></select>`, ["script", "rcdata"]);
+	assert.deepStrictEqual(c`<select><script>${x}</script><textarea>${x}</textarea></select>`, ["script", "rcdata"]);
 	// ends at </select>
-	assertEquals(c`<select></select><style>${x}</style><svg></svg>`, ["style"]);
-	assertEquals(c`<SELECT></SELECT ><title>${x}</title>`, ["rcdata"]);
+	assert.deepStrictEqual(c`<select></select><style>${x}</style><svg></svg>`, ["style"]);
+	assert.deepStrictEqual(c`<SELECT></SELECT ><title>${x}</title>`, ["rcdata"]);
 	// the SlotInfo flag
 	const a = analyze(tpl("<select>", "</select><p>", "</p>")).slots;
-	assertEquals([a[0].select, a[1].select], [true, false]);
+	assert.deepStrictEqual([a[0].select, a[1].select], [true, false]);
 });
 
-Deno.test("select: tags that older parsers ignore there are refused", () => {
+test("select: tags that older parsers ignore there are refused", () => {
 	// "in select" ignores them, so their content is markup: <select><title><script>${x}… ran x
 	for (const t of ["title", "style", "xmp", "iframe", "noembed", "noframes", "noscript", "plaintext", "svg", "math", "template"]) {
 		templateErr(() => html(tpl(`<select><${t}>`, `</${t}></select>`), x), "inside <select>");
@@ -34,28 +35,28 @@ Deno.test("select: tags that older parsers ignore there are refused", () => {
 	// nested <select> keeps the scanner in select mode until the first </select>
 	templateErr(() => html`<select><select><style></style></select>`, "inside <select>");
 	// inside SVG, <select> is an ordinary foreign element
-	assertEquals(c`<svg><select><style>.a{}</style>${x}</select></svg>`, ["text"]);
+	assert.deepStrictEqual(c`<svg><select><style>.a{}</style>${x}</select></svg>`, ["text"]);
 });
 
-Deno.test("select: end of template", () => {
+test("select: end of template", () => {
 	templateErr(() => html`<select>${x}`, "ends inside <select>");
 	templateErr(() => html`<select><option>`, "ends inside <select>");
 	// a stray </select> outside is ignored, as in HTML
-	assertEquals(c`</select>${x}`, ["text"]);
+	assert.deepStrictEqual(c`</select>${x}`, ["text"]);
 });
 
-Deno.test("fragments in <select> text slots must be select-safe", () => {
+test("fragments in <select> text slots must be select-safe", () => {
 	const option = (v: string, label: string, selected = false) =>
 		html`<option value="${v}" ${attrs({ selected })}>${label}</option>`;
-	assertEquals(
+	assert.deepStrictEqual(
 		String(html`<select>${[option("en", "English"), option("sk", "Slovenčina", true)]}</select>`),
 		'<select><option value="en" >English</option><option value="sk"  selected>Slovenčina</option></select>',
 	);
-	assertEquals(String(html`<select>${join([option("a", "A"), option("b", "B")], "\n")}</select>`).includes("\n"), true);
-	assertEquals(String(html`<select>${html`<optgroup label="${"g"}">${option("a", "<A>")}</optgroup>`}</select>`).includes("&lt;A&gt;"), true);
-	assertEquals(String(html`<select>${html`<script>${jsonScript(1)}</script>`}</select>`), "<select><script>1</script></select>");
+	assert.deepStrictEqual(String(html`<select>${join([option("a", "A"), option("b", "B")], "\n")}</select>`).includes("\n"), true);
+	assert.deepStrictEqual(String(html`<select>${html`<optgroup label="${"g"}">${option("a", "<A>")}</optgroup>`}</select>`).includes("&lt;A&gt;"), true);
+	assert.deepStrictEqual(String(html`<select>${html`<script>${jsonScript(1)}</script>`}</select>`), "<select><script>1</script></select>");
 	// strings are always fine
-	assertEquals(String(html`<select>${"<style>"}</select>`), "<select>&lt;style&gt;</select>");
+	assert.deepStrictEqual(String(html`<select>${"<style>"}</select>`), "<select>&lt;style&gt;</select>");
 	// refused: tags that older parsers ignore inside <select>
 	valueErr(() => html`<select>${html`<style>${styleText("a{}")}</style>`}</select>`, "inside <select>");
 	valueErr(() => html`<select>${html`<option><svg></svg>x</option>`}</select>`, "inside <select>");
@@ -67,7 +68,7 @@ Deno.test("fragments in <select> text slots must be select-safe", () => {
 	valueErr(() => html`<select>${join([option("a", "A"), bad])}</select>`, "inside <select>");
 	valueErr(() => html`<select>${join([option("a", "A")], html`<svg></svg>`)}</select>`, "inside <select>");
 	// outside <select> all of these are fine
-	assertEquals(String(html`<div>${bad}</div>`), "<div><div><style>.a{}</style></div></div>");
+	assert.deepStrictEqual(String(html`<div>${bad}</div>`), "<div><div><style>.a{}</style></div></div>");
 	// unsafeRaw is unchecked, as everywhere
-	assertEquals(String(html`<select>${unsafeRaw("<style>")}</select>`), "<select><style></select>");
+	assert.deepStrictEqual(String(html`<select>${unsafeRaw("<style>")}</select>`), "<select><style></select>");
 });
