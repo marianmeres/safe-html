@@ -1,6 +1,6 @@
 {
   "name": "@marianmeres/safe-html",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "HTML tagged templates with contextual escaping: every interpolated value is escaped for the place it appears (text, attribute, URL, <script>, <style>, SVG), worked out once per call site from the template's static markup; unsafe slot positions are rejected. Zero dependencies.",
   "license": "MIT",
   "author": "Marian Meres",
