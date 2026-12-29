@@ -68,8 +68,8 @@ serves a JSON API                  filling them with textContent
   (the enhanced path)            keeps the URL at what the server would render
 ```
 
-[`@marianmeres/vanilla`](https://jsr.io/@marianmeres/vanilla)'s
-[`enhance()`](https://jsr.io/@marianmeres/vanilla/doc/~/enhance) adopts an element that is
+[`@marianmeres/vanilla`](https://github.com/marianmeres/vanilla)'s
+[`enhance()`](https://github.com/marianmeres/vanilla/blob/master/API.md#enhancetarget-mountfn) adopts an element that is
 already in the document and wires behaviour onto it, rather than building a tree of its
 own — which is exactly what a safe-html page hands it.
 

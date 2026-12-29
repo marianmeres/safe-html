@@ -84,7 +84,7 @@ html`<img src="${url(dataUri, { schemes: ["data"] })}">`;    // allow a scheme f
 
 Four runnable servers under [example/](example/), smallest first — a single value in four
 slots, a small blog, a URL policy, and a server-rendered app enhanced in the browser by
-[`@marianmeres/vanilla`](https://jsr.io/@marianmeres/vanilla) that still works with
+[`@marianmeres/vanilla`](https://github.com/marianmeres/vanilla) that still works with
 JavaScript disabled. Each renders hostile data on purpose, and each takes `--print` to dump
 its HTML to stdout.
 
